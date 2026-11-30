@@ -8,6 +8,12 @@
 ## Clock signal
 set_property -dict {PACKAGE_PIN E3 IOSTANDARD LVCMOS33} [get_ports CLK_IN]
 create_clock -period 10.000 -name sys_clk_pin -waveform {0.000 5.000} -add [get_ports CLK_IN]
+## The clocks by name, as in mega65r2.xdc: the clock constraints below go by them
+create_generated_clock -name clock81p [get_pins clocks1/mmcm_adv0/CLKOUT2]
+create_generated_clock -name clock41  [get_pins clocks1/mmcm_adv0/CLKOUT3]
+create_generated_clock -name clock27  [get_pins clocks1/mmcm_adv0/CLKOUT4]
+create_generated_clock -name clock50  [get_pins clocks1/mmcm_adv1_eth/CLKOUT1]
+create_generated_clock -name clock200 [get_pins clocks1/mmcm_adv1_eth/CLKOUT2]
 
 set_false_path -from [get_cells led*]
 set_false_path -to [get_cells vga*]
@@ -18,12 +24,12 @@ set_property CLOCK_DEDICATED_ROUTE FALSE [get_nets clocks1/CLKOUT0]
 ## Make Ethernet clocks unrelated to other clocks to avoid erroneous timing
 ## violations, and hopefully make everything synthesise faster.
 set_clock_groups -asynchronous \
-     -group { cpuclock hdmi_clk_OBUF vdac_clk_OBUF clock162 clock325 } \
-     -group { CLKFBOUT clk_fb_eth clock100 clock200 eth_clock_OBUF } \
+     -group { clock41 clock81p clock27 } \
+     -group { clock50 clock200 }
 
 # Deal with more false paths crossing ethernet / cpu clock domains
-set_false_path -from [get_clocks cpuclock] -to [get_clocks ethclock]
-set_false_path -from [get_clocks ethclock] -to [get_clocks cpuclock]
+set_false_path -from [get_clocks clock41] -to [get_clocks clock50]
+set_false_path -from [get_clocks clock50] -to [get_clocks clock41]
 
 
 ## Switches
