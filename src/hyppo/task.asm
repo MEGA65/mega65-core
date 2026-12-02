@@ -185,6 +185,12 @@ ethernet_remote_trap:
         ;; corresponds to no real key.
         ;; In response to this, we setup C64 mode, load ETHLOAD.M65 and then exit to it,
         ;; effectively passing control to the contents of the following ethernet frames.
+
+        ;; First freeze the interrupted program, as the RESTORE freeze does,
+        ;; while its state is still intact, so that the remote client can
+        ;; resume it with trap_task_resume_after_ethernet.
+        jsr ethernet_trap_freeze
+
         jsr dos_clear_filedescriptors
         jsr task_get_next_taskid
         sta currenttask_id
@@ -244,6 +250,127 @@ ethernet_remote_trap:
         sta hypervisor_pch
 
         jmp safe_exit_to_loaded_program
+
+;;         ========================
+
+ethernet_trap_freeze:
+        ;; Freeze the program the Ethernet remote trap interrupted to slot 0,
+        ;; once per session (see ethernet_trap_state): a later trap of the same
+        ;; session interrupts ETHLOAD.M65 or the remote client's own code.
+        ;; Without a system partition nothing is frozen.
+        lda ethernet_trap_state
+        bne @done
+
+        ;; As restore_press_trap does before it freezes:
+        ;; colour RAM at $DC00 off, DMA audio off
+        lda #$01
+        trb $D030
+        lda #$00
+        sta $d711
+
+        ;; Slot 0 (in XXYY)
+        tax
+        tay
+        jsr syspart_locate_freezeslot
+        bcc @noslot
+        ;; ethernet_trap_state is still $00 here, and so it is in the frozen
+        ;; copy of the process descriptor: unfreezing ends the session.
+        jsr freeze_save_to_sdcard_immediate
+        lda #$81
+        sta ethernet_trap_state
+        rts
+@noslot:
+        lda #$01
+        sta ethernet_trap_state
+@done:
+        rts
+
+;;         ========================
+
+trap_task_end_ethernet_session:
+        ;; For the remote client, before it hands the machine over to a new
+        ;; program instead of resuming: the next Ethernet remote trap freezes
+        ;; again, and the frozen program is no longer resumed.
+        lda #$00
+        sta ethernet_trap_state
+        jmp return_from_trap_with_success
+
+;;         ========================
+
+trap_task_resume_after_ethernet:
+        ;; Resume the program that the first Ethernet remote trap of this
+        ;; session froze to slot 0 (as the freeze menu's resume does), and end
+        ;; the session. Does not return then.
+        ;; The disk images attached now stay attached: the remote client may
+        ;; have mounted one during the session (as the working directory, which
+        ;; is not part of a freeze, the latest change wins).
+        ;; Fails if there is none: no session, no system partition, or the
+        ;; session ended (trap_task_end_ethernet_session, a reset).
+        lda ethernet_trap_state
+        bpl @nothingFrozen
+        lda #$00
+        sta ethernet_trap_state
+        tax
+        tay
+        jsr syspart_locate_freezeslot
+        bcc @nothingFrozen
+        jsr ethernet_stash_drives
+        jsr unfreeze_load_from_sdcard_immediate
+        jsr ethernet_restore_drives
+        jmp syspart_resume_unfrozen
+@nothingFrozen:
+        lda #dos_errorcode_illegal_value
+        jmp return_from_trap_with_failure
+
+;;         ========================
+
+        ;; The disk image attachment of both drives, kept across an unfreeze:
+        ;; image flags and types ($D68A bits 6-7, $D68B), start sectors
+        ;; ($D68C-$D693), real drives ($D6A1 bits 0 and 2), and the names and
+        ;; flags in the process descriptor. (Hypervisor RAM outside the
+        ;; process descriptor is not part of a freeze.)
+ethernet_drive_names_len = 68      ;; checked in process_descriptor.asm
+
+ethernet_stash_drives:
+        ldx #$09
+-       lda $d68a,x
+        sta ethernet_drive_regs,x
+        dex
+        bpl -
+        lda $d6a1
+        sta ethernet_drive_realdrv
+        ldx #ethernet_drive_names_len-1
+-       lda currenttask_d81_image0_flags,x
+        sta ethernet_drive_names,x
+        dex
+        bpl -
+        rts
+
+ethernet_restore_drives:
+        ldx #$09
+-       lda ethernet_drive_regs,x
+        sta $d68a,x
+        dex
+        bpl -
+        ;; only the real drive bits: the other bits are the FDC's own state
+        lda #$05
+        trb $d6a1
+        lda ethernet_drive_realdrv
+        and #$05
+        tsb $d6a1
+        ldx #ethernet_drive_names_len-1
+-       lda ethernet_drive_names,x
+        sta currenttask_d81_image0_flags,x
+        dex
+        bpl -
+        rts
+
+ethernet_drive_regs:
+        !fill 10, 0
+ethernet_drive_realdrv:
+        !8 0
+ethernet_drive_names:
+        !fill ethernet_drive_names_len, 0
 
 unstable_illegal_opcode_trap:
 kill_opcode_trap:

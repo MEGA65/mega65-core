@@ -54,6 +54,12 @@ currenttask_d81_image1_name:
 dos_stashed_sd_sector_number:
         !8 0,0,0,0
 
+        ;; trap_task_resume_after_ethernet keeps the drive fields above (from
+        ;; currenttask_d81_image0_flags) across an unfreeze
+!if dos_stashed_sd_sector_number - currenttask_d81_image0_flags != ethernet_drive_names_len {
+        !error "ethernet_drive_names_len (task.asm) must match the d81 image fields"
+}
+
         ;; Disk and working directory (cluster number) that were current
         ;; when the Ethernet remote trap changed to the root directory to
         ;; load ETHLOAD.M65. trap_dos_restorecwd returns to them.
@@ -62,6 +68,15 @@ dos_saved_cwd_disk:
         !8 0
 dos_saved_cwd_cluster:
         !8 0,0,0,0
+
+        ;; Ethernet remote trap session:
+        ;; $00 = none, $01 = a session runs, $81 = a session runs and the
+        ;; program it interrupted is frozen in slot 0 (trap_task_resume_after_ethernet
+        ;; resumes it). The first trap of a session freezes, while this is $00;
+        ;; later ones would only freeze the remote client's own code.
+        ;; The frozen copy of this block holds $00, so unfreezing ends the session.
+ethernet_trap_state:
+        !8 0
 
 
         ;; Make sure we don't over-flow the available space

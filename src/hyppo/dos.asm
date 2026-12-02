@@ -113,8 +113,8 @@ dos_and_process_trap_table:
         !16 trap_task_toggle_force_4502
         !16 trap_task_get_mapping
         !16 trap_task_set_mapping
-        !16 invalid_subfunction
-        !16 invalid_subfunction
+        !16 trap_task_end_ethernet_session
+        !16 trap_task_resume_after_ethernet
         !16 trap_serial_monitor_write
         !16 reset_entry
 

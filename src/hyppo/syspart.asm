@@ -242,6 +242,8 @@ syspart_unfreeze_from_slot_trap:
         ldx hypervisor_x
         jsr syspart_locate_freezeslot
         jsr unfreeze_load_from_sdcard_immediate
+syspart_resume_unfrozen:
+        ;; (trap_task_resume_after_ethernet continues here)
 
         ;; Set task ID to $00 if it was $ff, so that you can't unfreeze something,
         ;; and have the hypervisor think that it loaded it

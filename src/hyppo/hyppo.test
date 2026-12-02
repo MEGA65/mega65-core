@@ -300,3 +300,192 @@ expect $00 at dos_saved_cwd_cluster+3
 ignore all regs
 check ram
 test end
+
+####################################################################
+#
+# Ethernet remote trap: freeze the interrupted program once per session,
+# resume it with trap_task_resume_after_ethernet
+#
+####################################################################
+
+test "ethernet_trap_freeze freezes to slot 0 while no session runs"
+loadhyppo bin/HICKUP.M65
+loadhypposymbols src/hyppo/HICKUP.sym
+log on failure
+poke syspart_present $01
+poke syspart_freeze_slot_count $01 $00
+poke ethernet_trap_state $00
+breakpoint freeze_save_to_sdcard_immediate
+jsr ethernet_trap_freeze
+expect pc = freeze_save_to_sdcard_immediate
+# still $00 when the process descriptor is frozen: unfreezing ends the session
+expect $00 at ethernet_trap_state
+ignore from HyppoStack_Start to HyppoStack_Start+$ff
+ignore from $ffd3600 to $ffd36ff
+ignore from $ffd3700 to $ffd37ff
+ignore from syspart_structure to syspart_structure+$ff
+ignore all regs
+check ram
+test end
+
+test "ethernet_trap_freeze does not freeze again during a session"
+loadhyppo bin/HICKUP.M65
+loadhypposymbols src/hyppo/HICKUP.sym
+log on failure
+poke syspart_present $01
+poke syspart_freeze_slot_count $01 $00
+poke ethernet_trap_state $01
+breakpoint freeze_save_to_sdcard_immediate
+jsr ethernet_trap_freeze
+expect $01 at ethernet_trap_state
+ignore all regs
+check ram
+test end
+
+test "ethernet_trap_freeze does not freeze again after a frozen session start"
+loadhyppo bin/HICKUP.M65
+loadhypposymbols src/hyppo/HICKUP.sym
+log on failure
+poke syspart_present $01
+poke syspart_freeze_slot_count $01 $00
+poke ethernet_trap_state $81
+breakpoint freeze_save_to_sdcard_immediate
+jsr ethernet_trap_freeze
+expect $81 at ethernet_trap_state
+ignore all regs
+check ram
+test end
+
+test "ethernet_trap_freeze starts a session without a freeze when there is no system partition"
+loadhyppo bin/HICKUP.M65
+loadhypposymbols src/hyppo/HICKUP.sym
+log on failure
+poke syspart_present $00
+poke ethernet_trap_state $00
+breakpoint freeze_save_to_sdcard_immediate
+jsr ethernet_trap_freeze
+expect $01 at ethernet_trap_state
+ignore from HyppoStack_Start to HyppoStack_Start+$ff
+ignore from $ffd3600 to $ffd37ff
+ignore from syspart_error_code to syspart_error_code
+ignore all regs
+check ram
+test end
+
+test "trap_task_end_ethernet_session ends the session"
+loadhyppo bin/HICKUP.M65
+loadhypposymbols src/hyppo/HICKUP.sym
+log on failure
+poke ethernet_trap_state $81
+breakpoint return_from_trap_with_success
+jmp trap_task_end_ethernet_session
+expect pc = return_from_trap_with_success
+expect $00 at ethernet_trap_state
+ignore all regs
+check ram
+test end
+
+test "trap_task_resume_after_ethernet unfreezes slot 0 after a frozen session start"
+loadhyppo bin/HICKUP.M65
+loadhypposymbols src/hyppo/HICKUP.sym
+log on failure
+poke syspart_present $01
+poke syspart_freeze_slot_count $01 $00
+poke ethernet_trap_state $81
+breakpoint unfreeze_load_from_sdcard_immediate
+breakpoint return_from_trap_with_failure
+poke $ffd368b $07
+poke $ffd368c $00 $10 $00 $00
+poke currenttask_d81_image0_flags $07
+jmp trap_task_resume_after_ethernet
+expect pc = unfreeze_load_from_sdcard_immediate
+expect $00 at ethernet_trap_state
+# the attachment as it is before the unfreeze, to put back after it
+expect $07 at ethernet_drive_regs+1
+expect $00 at ethernet_drive_regs+2
+expect $10 at ethernet_drive_regs+3
+expect $07 at ethernet_drive_names
+ignore from ethernet_drive_regs to ethernet_drive_names+$ff
+# (set above, still attached)
+expect $07 at $ffd368b
+expect $10 at $ffd368d
+ignore from HyppoStack_Start to HyppoStack_Start+$ff
+ignore from $ffd3600 to $ffd37ff
+ignore from syspart_structure to syspart_structure+$ff
+ignore all regs
+check ram
+test end
+
+test "trap_task_resume_after_ethernet fails when the session start froze nothing"
+loadhyppo bin/HICKUP.M65
+loadhypposymbols src/hyppo/HICKUP.sym
+log on failure
+poke ethernet_trap_state $01
+breakpoint unfreeze_load_from_sdcard_immediate
+breakpoint return_from_trap_with_failure
+jmp trap_task_resume_after_ethernet
+expect pc = return_from_trap_with_failure
+expect $01 at ethernet_trap_state
+ignore all regs
+check ram
+test end
+
+test "trap_task_resume_after_ethernet fails and ends the session without a system partition"
+loadhyppo bin/HICKUP.M65
+loadhypposymbols src/hyppo/HICKUP.sym
+log on failure
+poke syspart_present $00
+poke ethernet_trap_state $81
+breakpoint unfreeze_load_from_sdcard_immediate
+breakpoint return_from_trap_with_failure
+jmp trap_task_resume_after_ethernet
+expect pc = return_from_trap_with_failure
+expect $00 at ethernet_trap_state
+ignore from HyppoStack_Start to HyppoStack_Start+$ff
+ignore from syspart_error_code to syspart_error_code
+ignore all regs
+check ram
+test end
+
+test "ethernet_restore_drives puts back the attachment stashed before an unfreeze"
+loadhyppo bin/HICKUP.M65
+loadhypposymbols src/hyppo/HICKUP.sym
+log on failure
+# attached during the session: drive 0 = an image at sector $123456, write enabled
+poke $ffd368a $40
+poke $ffd368b $07
+poke $ffd368c $56 $34 $12 $00
+poke $ffd3690 $00 $00 $00 $00
+poke $ffd36a1 $00
+poke currenttask_d81_image0_flags $07
+poke currenttask_d81_image0_namelen $05
+poke currenttask_d81_image0_name $47 $41 $4d $45 $53
+jsr ethernet_stash_drives
+# what the unfreeze brings back: another image, real drive 0, TARGANY and SILENT
+poke $ffd368a $00
+poke $ffd368b $01
+poke $ffd368c $00 $10 $00 $00
+poke $ffd36a1 $0b
+poke currenttask_d81_image0_flags $01
+poke currenttask_d81_image0_namelen $03
+poke currenttask_d81_image0_name $4f $4c $44
+jsr ethernet_restore_drives
+expect $40 at $ffd368a
+expect $07 at $ffd368b
+expect $56 at $ffd368c
+expect $34 at $ffd368d
+expect $12 at $ffd368e
+expect $00 at $ffd368f
+# real drive 0 off again, TARGANY and SILENT as unfrozen
+expect $0a at $ffd36a1
+expect $07 at currenttask_d81_image0_flags
+expect $05 at currenttask_d81_image0_namelen
+expect $47 at currenttask_d81_image0_name
+expect $41 at currenttask_d81_image0_name+1
+expect $4d at currenttask_d81_image0_name+2
+expect $45 at currenttask_d81_image0_name+3
+expect $53 at currenttask_d81_image0_name+4
+ignore from ethernet_drive_regs to ethernet_drive_names+$ff
+ignore all regs
+check ram
+test end
