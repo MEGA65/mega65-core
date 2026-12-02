@@ -580,6 +580,13 @@ reset_entry:
 
         jsr reset_machine_state
 
+        ;; A reset ends an Ethernet remote session (see ethernet_trap_freeze in
+        ;; task.asm): the process descriptor survives it, and a stale session would
+        ;; keep the next trap from freezing and let trap_task_resume_after_ethernet
+        ;; resume the program from before the reset.
+        lda #$00
+        sta ethernet_trap_state
+
         ;; If banner is in flash, load it _immediately_
         jsr tryloadbootlogofromflash
 
