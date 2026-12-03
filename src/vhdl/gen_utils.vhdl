@@ -21,8 +21,11 @@
 --------------------------------------------------------------------------------
 LIBRARY IEEE;   USE IEEE.std_Logic_1164.ALL;
 LIBRARY work;
-                USE IEEE.VITAL_primitives.ALL;
-                USE IEEE.VITAL_timing.ALL;
+-- Use a dedicated VITAL library, as some GHDL installations
+-- do not provide these packages in the IEEE library.
+LIBRARY vital;
+                USE vital.VITAL_primitives.ALL;
+                USE vital.VITAL_timing.ALL;
 
 PACKAGE gen_utils IS
 

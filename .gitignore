@@ -145,3 +145,10 @@ PASS.*
 # jenkins build artifacts
 JENKINS_BUILD_ID
 JENKINS_BUILD_VERSION
+
+# GHDL full-system simulation artifacts
+/build/ghdl-local/
+/build/ghdl-bundled/
+/build/ghdl-rom/
+/s27kl0641.mem
+/src/tools/mkdriverom
