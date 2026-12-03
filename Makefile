@@ -520,7 +520,9 @@ s27kl0641.mem:
 	touch $@
 
 # GHDL mcode simulation options
-GHDL_SIM_FLAGS ?= --std=08 -fsynopsys -frelaxed
+# Retain VHDL-93 compatibility with the existing core,
+# avoiding conflicts with legacy debugtools functions.
+GHDL_SIM_FLAGS ?= --std=93 -fsynopsys -frelaxed
 
 # Keep this variable even when empty: it allows CI/Jenkins to set
 # --stop-time=1us for smoke tests while preserving the default
@@ -541,7 +543,7 @@ GHDL_VITAL_FILES = \
 	$(GHDL_VITAL_SRC)/vital_primitives.vhdl \
 	$(GHDL_VITAL_SRC)/vital_primitives-body.vhdl
 
-$(GHDL_VITAL_DIR)/vital-obj08.cf: $(GHDL_VITAL_FILES) $(GHDL_DEPEND)
+$(GHDL_VITAL_DIR)/vital-obj93.cf: $(GHDL_VITAL_FILES) $(GHDL_DEPEND)
 	mkdir -p $(GHDL_VITAL_DIR)
 	cp $(GHDL_VITAL_FILES) $(GHDL_VITAL_DIR)/
 	# Adapt the copied VITAL sources to reference their own library
@@ -579,7 +581,7 @@ GHDL_WORK_DIR = build/ghdl-$(GHDL_VARIANT)/work
 #   ghdl -i --work=unisim /opt/Xilinx/Vivado/2019.2/ids_lite/ISE/vhdl/src/unisims/primitive/*.vhd
 simulate: $(GHDL_DEPEND) $(GHDL_SIMULATIONVHDL) \
 		$(ASSETS)/synthesised-60ns.dat \
-		$(GHDL_VITAL_DIR)/vital-obj08.cf \
+		$(GHDL_VITAL_DIR)/vital-obj93.cf \
 		s27kl0641.mem
 	$(info =============================================================)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)

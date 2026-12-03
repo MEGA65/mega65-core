@@ -2353,13 +2353,7 @@ begin
       end if;
 
     report "CS lines: "
-      & work.debugtools.to_string(
-          std_logic_vector'(
-            cia1cs & cia2cs & hyppocs & sectorbuffercs &
-            leftsid_cs & rightsid_cs & c65uart_cs &
-            sdcardio_cs & thumbnail_cs & vfpga_cs
-          )
-        );
+      & to_string(cia1cs&cia2cs&hyppocs&sectorbuffercs&leftsid_cs&rightsid_cs&c65uart_cs&sdcardio_cs&thumbnail_cs&vfpga_cs);
   end process;
 
 end behavioral;

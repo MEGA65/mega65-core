@@ -360,6 +360,7 @@ architecture behavioural of sdcardio is
   signal sb_cpu_wdata : unsigned(7 downto 0) := x"00";
 
   signal sector_buffer_fastio_address : integer := 0;
+  signal sector_buffer_fastio_address_u : unsigned(11 downto 0);
 
   signal f011_buffer_disk_pointer_advance : std_logic := '0';
   signal f011_buffer_cpu_pointer_advance : std_logic := '0';
@@ -821,11 +822,14 @@ begin  -- behavioural
       clk_i => clock	-- 50 MHz. If not 100MHz, use generic map to set
       );
 
+  -- Convert outside the port map for VHDL-93 compatibility.
+  sector_buffer_fastio_address_u <= to_unsigned(sector_buffer_fastio_address, 12);
+
   -- CPU direct-readable sector buffer, so that it can be memory mapped
   sector_buf : entity work.sector_buffer
     port map (
       clock             => clock,
-      cpu_read_address  => to_unsigned(sector_buffer_fastio_address, 12),
+      cpu_read_address  => sector_buffer_fastio_address_u,
       cpu_rdata         => fastio_rdata_ram,
       dev_write         => f011_buffer_write,
       dev_write_address => f011_buffer_write_address,

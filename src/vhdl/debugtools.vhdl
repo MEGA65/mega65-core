@@ -6,9 +6,9 @@ use ieee.numeric_std.all;
 package debugtools is
 
     function to_string(sv: Std_Logic_Vector) return string;
-    --function to_hstring(sv: Std_Logic_Vector) return string;
-    --function to_hstring(sv: unsigned) return string;
-    --function to_hstring(sv: signed) return string;
+    function to_hstring(sv: Std_Logic_Vector) return string;
+    function to_hstring(sv: unsigned) return string;
+    function to_hstring(sv: signed) return string;
     function to_hexstring(sv: Std_Logic_Vector) return string;
     function to_hexstring(sv: unsigned) return string;
     function to_hexstring(sv: signed) return string;
@@ -67,33 +67,29 @@ package body debugtools is
       return lp.all;
     end;
 
--- VHDL-2008 provides standard to_hstring overloads.
--- Disable our legacy implementations to avoid ambiguous
--- overload resolution when using the standard packages.
+    function to_hstring(sv: Std_Logic_Vector) return string is
+      use Std.TextIO.all;
+      
+      variable bv: bit_vector(sv'range) := to_bitvector(sv);
+      variable lp: line;
+    begin
+      hwrite(lp, bv);
+      return lp.all;
+    end;
 
---    function to_hstring(sv: Std_Logic_Vector) return string is
---      use Std.TextIO.all;
---
---      variable bv: bit_vector(sv'range) := to_bitvector(sv);
---      variable lp: line;
---    begin
---      hwrite(lp, bv);
---      return lp.all;
---    end;
+    function to_hstring(sv: unsigned) return string is
+      use Std.TextIO.all;
+      
+    begin
+      return to_hstring(std_logic_vector(sv));
+    end;
 
---    function to_hstring(sv: unsigned) return string is
---      use Std.TextIO.all;
---
---    begin
---      return to_hstring(std_logic_vector(sv));
---    end;
-
---    function to_hstring(sv: signed) return string is
---      use Std.TextIO.all;
---
---    begin
---      return to_hstring(std_logic_vector(sv));
---    end;
+    function to_hstring(sv: signed) return string is
+      use Std.TextIO.all;
+      
+    begin
+      return to_hstring(std_logic_vector(sv));
+    end;
       
     function to_hexstring(sv: Std_Logic_Vector) return string is
       use Std.TextIO.all;

@@ -733,7 +733,7 @@ begin
         -- Feed bytes
         report "CRC: Starting to send frame";
         for j in 0 to 101 loop
-          report "ETHRXINJECT: Injecting $" & ieee.numeric_std.to_hstring(frame(j));
+          report "ETHRXINJECT: Injecting $" & to_hstring(frame(j));
           eth_rxd <= frame(j)(1 downto 0);
           eth_clock_tick;
           eth_rxd <= frame(j)(3 downto 2);
@@ -779,7 +779,7 @@ begin
           txbyte := eth_txd & txbyte(7 downto 2);
           if txbits = 6 then
             txbits := 0;
-            report "ETHTX: byte $" & ieee.numeric_std.to_hstring(txbyte);
+            report "ETHTX: byte $" & to_hstring(txbyte);
           else
             txbits := txbits + 2;
           end if;

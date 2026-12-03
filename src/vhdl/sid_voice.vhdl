@@ -76,11 +76,8 @@ architecture Behavioral of sid_voice is
   signal 	frequency					: unsigned(15 downto 0) := (others => '0');
   signal 	pulsewidth					: unsigned(11 downto 0) := (others => '0');
   
--- Use 'release_state' rather than 'release', which became
--- a reserved word in VHDL-2008.
-
   -- Envelope Generator
-  type		envelope_state_types is 	(idle, attack, attack_lp, decay, decay_lp, sustain, release_state, release_lp);
+  type		envelope_state_types is 	(idle, attack, attack_lp, decay, decay_lp, sustain, release, release_lp);
   signal 	cur_state, next_state	: envelope_state_types; 
   signal 	divider_value				: integer range 0 to 2**15 - 1 :=0;
   signal 	divider_attack				: integer range 0 to 2**15 - 1 :=0;
@@ -438,7 +435,7 @@ begin
               next_state			<= decay;
             else
               if gate = '0' and gate_edge='0' then
-                next_state		<= release_state;
+                next_state		<= release;
               else
                 next_state		<= attack_lp;
               end if;
@@ -462,7 +459,7 @@ begin
               next_state 			<= sustain;
             else
               if gate = '0' and gate_edge='0' then
-                next_state		<= release_state;
+                next_state		<= release;
               else
                 next_state		<= decay_lp;
               end if;
@@ -487,7 +484,7 @@ begin
             divider_value 		<= 0;
             Dec_rel_sel				<='1';			-- select release as input for decay/release table
             if gate = '0' and gate_edge='0' then	
-              next_state 			<= release_state;
+              next_state 			<= release;
             else
               if (env_counter(7 downto 4) = Sus_Rel(7 downto 4)) then
                 next_state 		<= sustain;
@@ -496,7 +493,7 @@ begin
               end if;
             end  if;
             
-          when release_state =>
+          when release =>
             divider_rst 			<= '1';
             exp_table_active 	<= '1';		-- activate exponential look-up table
             env_cnt_up	 			<= '0';		-- envelope env_counter must count down (decrement)
