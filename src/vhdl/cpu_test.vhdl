@@ -117,12 +117,11 @@ architecture behavior of cpu_test is
   ----------------------------------------------------------------------
   -- CBM floppy serial port
   ----------------------------------------------------------------------
-  signal iec_clk_en : std_logic := '0';
-  signal iec_data_en : std_logic := '0';
-  signal iec_data_o : std_logic := '0';
-  signal iec_reset : std_logic := '0';
-  signal iec_clk_o : std_logic := '0';
-  signal iec_atn_o : std_logic := '0';
+  signal iec_clk_en_n : std_logic := '1';
+  signal iec_data_en_n : std_logic := '1';
+  signal iec_srq_en_n : std_logic := '1';
+  signal iec_atn_en_n : std_logic := '1';
+  signal iec_reset_en_n : std_logic := '1';
 
   signal iec_data_external : std_logic := '0';
   signal iec_clk_external : std_logic := '1';
@@ -479,9 +478,11 @@ begin
       ----------------------------------------------------------------------
       -- CBM floppy  std_logic_vectorerial port
       ----------------------------------------------------------------------
-      iec_clk_en => iec_clk_en,
-      iec_data_en => iec_data_en,
-      iec_reset => iec_reset,
+      iec_clk_en_n => iec_clk_en_n,
+      iec_data_en_n => iec_data_en_n,
+      iec_srq_en_n => iec_srq_en_n,
+      iec_atn_en_n => iec_atn_en_n,
+      iec_reset_en_n => iec_reset_en_n,
       iec_data_external => iec_data_external,
       iec_clk_external => iec_clk_external,
       
@@ -732,7 +733,7 @@ begin
         -- Feed bytes
         report "CRC: Starting to send frame";
         for j in 0 to 101 loop
-          report "ETHRXINJECT: Injecting $" & to_hstring(frame(j));
+          report "ETHRXINJECT: Injecting $" & ieee.numeric_std.to_hstring(frame(j));
           eth_rxd <= frame(j)(1 downto 0);
           eth_clock_tick;
           eth_rxd <= frame(j)(3 downto 2);
@@ -778,7 +779,7 @@ begin
           txbyte := eth_txd & txbyte(7 downto 2);
           if txbits = 6 then
             txbits := 0;
-            report "ETHTX: byte $" & to_hstring(txbyte);
+            report "ETHTX: byte $" & ieee.numeric_std.to_hstring(txbyte);
           else
             txbits := txbits + 2;
           end if;
