@@ -152,3 +152,4 @@ JENKINS_BUILD_VERSION
 /build/ghdl-rom/
 /s27kl0641.mem
 /src/tools/mkdriverom
+/ghdl-smoke.log
