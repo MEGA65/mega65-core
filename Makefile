@@ -759,6 +759,21 @@ ethsimulate:	$(GHDL_DEPEND) $(ETHFILES)
 	$(GHDL) -m test_ethernet
 	( ./test_ethernet || $(GHDL) -r test_ethernet )
 
+# Self-contained RX/hyperrupt regression, isolated from other GHDL work files.
+.PHONY: ethhyperruptsimulate
+ethhyperruptsimulate: $(GHDL_DEPEND)
+	mkdir -p build/ethernet-hyperrupt
+	$(GHDL) -a --std=93 --workdir=build/ethernet-hyperrupt $(VHDLSRCDIR)/debugtools.vhdl $(VHDLSRCDIR)/ghdl_ram8x2048.vhdl $(VHDLSRCDIR)/eth_beacon_ram.vhdl $(VHDLSRCDIR)/asym_ram.vhdl $(VHDLSRCDIR)/crc.vhdl $(VHDLSRCDIR)/ethernet_miim.vhdl $(VHDLSRCDIR)/ethernet.vhdl $(VHDLSRCDIR)/test_ethernet_hyperrupt.vhdl
+	$(GHDL) --elab-run --std=93 --workdir=build/ethernet-hyperrupt test_ethernet_hyperrupt $(ETH_HYPERRUPT_ARGS) --assert-level=error > build/ethernet-hyperrupt/simulation.log 2>&1 || { tail -n 40 build/ethernet-hyperrupt/simulation.log; exit 1; }
+	grep -E 'TEST:|PASS:' build/ethernet-hyperrupt/simulation.log
+
+.PHONY: hyppoethernettest
+hyppoethernettest: $(TOOLDIR)/hyppotest $(BINDIR)/HICKUP.M65
+	mkdir -p build/ethernet-hyperrupt
+	$(TOOLDIR)/hyppotest $(SRCDIR)/hyppo/ethernet.test > build/ethernet-hyperrupt/hyppo.log
+	cat build/ethernet-hyperrupt/hyppo.log
+	! grep -q '\[FAIL\]' build/ethernet-hyperrupt/hyppo.log
+
 
 
 ASCIIFILES=	$(VHDLSRCDIR)/matrix_to_ascii.vhdl \

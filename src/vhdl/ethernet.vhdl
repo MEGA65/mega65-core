@@ -97,8 +97,8 @@ entity ethernet is
     ---------------------------------------------------------------------------
     -- keyboard event capture via ethernet
     ---------------------------------------------------------------------------    
-    eth_keycode_toggle : out std_logic;
-    eth_keycode : out unsigned(15 downto 0)
+    eth_keycode_toggle : out std_logic := '0';
+    eth_keycode : out unsigned(15 downto 0) := x"0000"
 
     );
 end ethernet;
@@ -165,7 +165,10 @@ architecture behavioural of ethernet is
                           SendingPreamble,
                           SendingFrame,    -- $11
                           SendFCS,
-                          SentFrame        -- $13
+                          SentFrame,       -- $13
+                          HyperruptPresent,
+                          HyperruptWaitAck,
+                          HyperruptWaitIdle
                           );
   signal eth_state : ethernet_state := Idle;
   signal eth_wait : integer range 0 to 20 := 0;
@@ -398,6 +401,31 @@ architecture behavioural of ethernet is
 
   signal ack_rx_frame_toggle : std_logic := '0';
   signal last_ack_rx_frame_toggle : std_logic := '0';
+
+  -- The special $8000 key event is published only after the whole frame is
+  -- committed and its buffer is forced into the CPU's RX window. RX then stays
+  -- suspended until command $02 at $D6E4. The normal ring pointers are retained.
+  signal rx_keycode_low : unsigned(7 downto 0) := x"00";
+  signal rx_hyperrupt_candidate : std_logic := '0';
+  signal rx_hyperrupt_buffer : integer range 0 to num_buffers-1 := 0;
+  signal rx_hyperrupt_request : std_logic := '0';
+  signal hyperrupt_request_meta : std_logic := '0';
+  signal hyperrupt_request_sync : std_logic := '0';
+  signal hyperrupt_request_seen : std_logic := '0';
+  signal hyperrupt_pending : std_logic := '0';
+  signal hyperrupt_buffer : integer range 0 to num_buffers-1 := 0;
+  signal hyperrupt_presented : std_logic := '0';
+  signal hyperrupt_presented_meta : std_logic := '0';
+  signal hyperrupt_presented_sync : std_logic := '0';
+  signal hyperrupt_ack : std_logic := '0';
+  signal hyperrupt_ack_meta : std_logic := '0';
+  signal hyperrupt_ack_sync : std_logic := '0';
+  signal hyperrupt_ack_seen : std_logic := '0';
+
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of hyperrupt_request_meta, hyperrupt_request_sync,
+    hyperrupt_presented_meta, hyperrupt_presented_sync,
+    hyperrupt_ack_meta, hyperrupt_ack_sync : signal is "TRUE";
   
   -- Reverse the input vector.
   function reversed(slv: std_logic_vector) return std_logic_vector is
@@ -593,6 +621,11 @@ begin  -- behavioural
     variable frame_length : unsigned(10 downto 0);
   begin
     if rising_edge(clock50mhz) then
+
+      hyperrupt_presented_meta <= hyperrupt_presented;
+      hyperrupt_presented_sync <= hyperrupt_presented_meta;
+      hyperrupt_ack_meta <= hyperrupt_ack;
+      hyperrupt_ack_sync <= hyperrupt_ack_meta;
 
       if (rxbuff_id_ethside /= rxbuff_id_ethside_last)
         or (rxbuff_id_cpuside /= rxbuff_id_cpuside_last) then
@@ -985,6 +1018,7 @@ begin  -- behavioural
               eth_state <= DebugRxFrameWait;
             end if;
             rx_keyinput <= '1';
+            rx_hyperrupt_candidate <= '0';
             if eth_rxdv='1' then
               -- start receiving frame
               report "CRC: Frame carrier detected";
@@ -1176,11 +1210,20 @@ begin  -- behavioural
                   if rx_keyinput='1' and ((eth_videostream='1' and activity_dump='0') or (eth_remote_control='1')) then
                     if to_integer(frame_length(10 downto 0)) = 110 then
                       eth_keycode(7 downto 0) <= eth_rxd & eth_rxbits;
+                      rx_keycode_low <= eth_rxd & eth_rxbits;
                     end if;
                     if to_integer(frame_length(10 downto 0)) = 111 then
                       eth_keycode(15 downto 8) <= eth_rxd & eth_rxbits;
-                      eth_keycode_toggle <= not eth_keycode_toggle_internal;
-                      eth_keycode_toggle_internal <= not eth_keycode_toggle_internal;
+                      if rx_keycode_low = x"00" and (eth_rxd & eth_rxbits) = x"80" then
+                        -- Do not signal a hyperrupt for an incomplete, rejected,
+                        -- or unbuffered frame (nor lock RX when loading is off).
+                        if eth_load_enable = '1' and eth_rx_blocked_50mhz = '0' then
+                          rx_hyperrupt_candidate <= '1';
+                        end if;
+                      else
+                        eth_keycode_toggle <= not eth_keycode_toggle_internal;
+                        eth_keycode_toggle_internal <= not eth_keycode_toggle_internal;
+                      end if;
                       report "PS2KEYBOARD: read keyboard scan code from ethernet";
                     end if;
                   else
@@ -1294,10 +1337,52 @@ begin  -- behavioural
                 rxbuffer_end_of_packet_toggle <= not rxbuffer_end_of_packet_toggle;
               end if;
               eth_state <= Idle;
+              if rx_hyperrupt_candidate = '1' and eth_load_enable = '1'
+                and eth_rx_blocked_50mhz = '0' and eth_frame_len >= 114 then
+                -- Signature/keycode must be in frame data, before the four FCS
+                -- bytes (keycode ends at wire offset 109, buffer offset 111).
+                -- Bundled buffer ID stays stable until ACK. Publish it only
+                -- after the payload and both length/status bytes have settled.
+                rx_hyperrupt_buffer <= rxbuff_id_ethside;
+                rx_hyperrupt_request <= not rx_hyperrupt_request;
+                eth_state <= HyperruptPresent;
+              end if;
+            end if;
+          when HyperruptPresent =>
+            if hyperrupt_ack_sync /= hyperrupt_ack_seen then
+              -- An early ACK cancels presentation without issuing a key event.
+              hyperrupt_ack_seen <= hyperrupt_ack_sync;
+              eth_state <= HyperruptWaitIdle;
+            elsif hyperrupt_presented_sync = rx_hyperrupt_request then
+              eth_keycode <= x"8000";
+              eth_keycode_toggle <= not eth_keycode_toggle_internal;
+              eth_keycode_toggle_internal <= not eth_keycode_toggle_internal;
+              eth_state <= HyperruptWaitAck;
+            end if;
+          when HyperruptWaitAck =>
+            if hyperrupt_ack_sync /= hyperrupt_ack_seen then
+              hyperrupt_ack_seen <= hyperrupt_ack_sync;
+              eth_state <= HyperruptWaitIdle;
+            end if;
+          when HyperruptWaitIdle =>
+            -- Ignore traffic received during the hold, including a frame that
+            -- was already on the wire when ACK arrived. Resume at a boundary.
+            if eth_rxdv = '0' and eth_rxdv_last = '0' and eth_rxdv_last2 = '0' then
+              eth_state <= Idle;
             end if;
           when others =>
             null;
         end case;
+      end if;
+      if eth_reset_int_50mhz='0' or reset_50mhz='0' or eth_soft_reset_50mhz='0' then
+        eth_state <= Idle;
+        rx_hyperrupt_candidate <= '0';
+        rx_hyperrupt_request <= '0';
+        hyperrupt_presented_meta <= '0';
+        hyperrupt_presented_sync <= '0';
+        hyperrupt_ack_meta <= '0';
+        hyperrupt_ack_sync <= '0';
+        hyperrupt_ack_seen <= '0';
       end if;
     end if;
   end process;
@@ -1311,7 +1396,7 @@ begin  -- behavioural
            eth_accept_broadcast,eth_accept_multicast,eth_rx_latch_phase,miim_register,miim_phyid,
            miim_read_value,eth_mac,eth_offset_fail,eth_byte_100,eth_key_debug,rxbuff_id_cpuside,
            rxbuff_id_ethside,eth_debug_select,rx_rotate_count,rxbuffer_end_of_packet_toggle_drive,
-           last_rxbuffer_end_of_packet_toggle,eth_tx_state,tx_frame_count
+           last_rxbuffer_end_of_packet_toggle,eth_tx_state,tx_frame_count,hyperrupt_pending
            ) is
     variable temp_cmd : unsigned(7 downto 0);
   begin
@@ -1330,6 +1415,8 @@ begin  -- behavioural
             fastio_rdata(7) <= eth_tx_idle_cpuside;
             -- @IO:GS $D6E0.6 ETH:RXBLKD Indicate if ethernet RX is blocked until RX buffers freed
             fastio_rdata(6) <= eth_rx_blocked;
+            -- @IO:GS $D6E0.5 ETH:HYPENDING Hyperrupt frame forced into RX window; RX suspended until ACK
+            fastio_rdata(5) <= hyperrupt_pending;
             -- @IO:GS $D6E0.4 ETH:RCENABLED (read only) Ethernet remote control enable status
             fastio_rdata(4) <= eth_remote_control;
             -- @IO:GS $D6E0.3 ETH:DRXDV Read ethernet RX data valid (debug)
@@ -1469,37 +1556,48 @@ begin  -- behavioural
 
     if rising_edge(clock) then
 
+      hyperrupt_request_meta <= rx_hyperrupt_request;
+      hyperrupt_request_sync <= hyperrupt_request_meta;
+      if hyperrupt_request_sync /= hyperrupt_request_seen then
+        hyperrupt_request_seen <= hyperrupt_request_sync;
+        hyperrupt_buffer <= rx_hyperrupt_buffer;
+        hyperrupt_pending <= '1';
+      end if;
+
       if last_ack_rx_frame_toggle /= ack_rx_frame_toggle then
         last_ack_rx_frame_toggle <= ack_rx_frame_toggle;
-        rx_rotate_count <= rx_rotate_count + 1;
+        if hyperrupt_pending = '0' and hyperrupt_request_sync = hyperrupt_request_seen then
+          rx_rotate_count <= rx_rotate_count + 1;
         
-        -- Give time for signals to propagate between attempts.
-        -- This also helps to make sure we don't get successive write
-        -- glitching, when M65 CPU sometimes writes to an address for 2
-        -- cycles instead of one.
+          -- Give time for signals to propagate between attempts.
+          -- This also helps to make sure we don't get successive write
+          -- glitching, when M65 CPU sometimes writes to an address for 2
+          -- cycles instead of one.
         
-        -- Advance to next buffer, if there are any
-        -- It is vitally important that the cpu and eth side buffers
-        -- never be allowed to co-incide. Thus the extra safety straps
-        -- here.
-        if rxbuff_id_cpuside_plus1 = rxbuff_id_ethside then
-          -- No more waiting packets: Point the CPU to the buffer just
-          -- before where the ethernet side is writing to.
-          if rxbuff_id_ethside /= 0 then
-            rxbuff_id_cpuside <= rxbuff_id_ethside - 1;
-          else
-            rxbuff_id_cpuside <= num_buffers - 1;
-          end if;
-        else
-          if rxbuff_id_cpuside /= (num_buffers-1) then
-            if rxbuff_id_ethside /= (rxbuff_id_cpuside + 1) then
-              rxbuff_id_cpuside <= rxbuff_id_cpuside + 1;
-            end if;
-          else
+          -- Advance to next buffer, if there are any
+          -- It is vitally important that the cpu and eth side buffers
+          -- never be allowed to co-incide. Thus the extra safety straps
+          -- here.
+          if rxbuff_id_cpuside_plus1 = rxbuff_id_ethside then
+            -- No more waiting packets: Point the CPU to the buffer just
+            -- before where the ethernet side is writing to.
             if rxbuff_id_ethside /= 0 then
-              rxbuff_id_cpuside <= 0;
+              rxbuff_id_cpuside <= rxbuff_id_ethside - 1;
+            else
+              rxbuff_id_cpuside <= num_buffers - 1;
+            end if;
+          else
+            if rxbuff_id_cpuside /= (num_buffers-1) then
+              if rxbuff_id_ethside /= (rxbuff_id_cpuside + 1) then
+                rxbuff_id_cpuside <= rxbuff_id_cpuside + 1;
+              end if;
+            else
+              if rxbuff_id_ethside /= 0 then
+                rxbuff_id_cpuside <= 0;
+              end if;
             end if;
           end if;
+
         end if;
 
       end if;
@@ -1508,6 +1606,13 @@ begin  -- behavioural
       -- Compute Ethernet RX buffer CS line state for reads
       rxbuffer_cs_vector <= (others => '0');
       rxbuffer_cs_vector(rxbuff_id_cpuside) <= '1';
+      if hyperrupt_pending = '1' then
+        rxbuffer_cs_vector <= (others => '0');
+        rxbuffer_cs_vector(hyperrupt_buffer) <= '1';
+        -- The returned toggle reaches the RX clock domain only after the
+        -- registered forced selection is live. Only then publish $8000.
+        hyperrupt_presented <= hyperrupt_request_seen;
+      end if;
       
       if rxbuff_id_cpuside /= (num_buffers-1) then
         rxbuff_id_cpuside_plus1 <= rxbuff_id_cpuside + 1;
@@ -1808,6 +1913,12 @@ begin  -- behavioural
                   -- @IO:GS $01 ETHCOMMAND:STARTTX Transmit packet
                   eth_tx_trigger <= '1';
                   eth_irq_tx <= '0';                  
+                when x"02" =>
+                  -- @IO:GS $02 ETHCOMMAND:ACKHYP Release forced hyperrupt frame and resume RX; ring pointers unchanged
+                  if hyperrupt_pending = '1' then
+                    hyperrupt_pending <= '0';
+                    hyperrupt_ack <= not hyperrupt_ack;
+                  end if;
                 when x"10" =>
                   eth_mode_100 <= '0';
                 when x"11" =>
@@ -1901,6 +2012,14 @@ begin  -- behavioural
       end if;
 
       -- Do synchronous actions
+      if reset='0' or eth_reset_int='0' or eth_soft_reset='0' then
+        hyperrupt_request_meta <= '0';
+        hyperrupt_request_sync <= '0';
+        hyperrupt_request_seen <= '0';
+        hyperrupt_pending <= '0';
+        hyperrupt_presented <= '0';
+        hyperrupt_ack <= '0';
+      end if;
       
     end if;
   end process;
