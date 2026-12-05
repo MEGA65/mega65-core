@@ -471,14 +471,16 @@ unfreeze_load_region:
         ;; Check if end of list, if so, do nothing and return
         lda freeze_mem_list+7,x
         cmp #$ff
-        beq @dontUnfreeze
-        ;; If it is the thumbnail, also don't unfreeze, as it doesn't make sense,
-        ;; and the way we freeze the thumbnail means unfreezing would corrupt $1000-$1FFF
-        cmp freeze_prep_thumbnail
         bne @doUnfreeze
-@dontUnfreeze:
         rts
 @doUnfreeze:
+        ;; The thumbnail is not unfrozen (it makes no sense, and the way it is
+        ;; frozen means unfreezing it would corrupt $1000-$1FFF), but it must not
+        ;; be skipped here: its sectors still have to be read, or every region
+        ;; after it is loaded from the wrong sectors (the CHARGEN area got the
+        ;; thumbnail). Bit 7 of its bank count makes the loop below read them
+        ;; without DMA. (This was "cmp freeze_prep_thumbnail", without the #, so
+        ;; it compared with zero page $0C and skipped whatever region matched.)
 
         ;; Call setup routine to make any special preparations
         ;; (eg copying data out of non-memory mapped areas, or collecting
