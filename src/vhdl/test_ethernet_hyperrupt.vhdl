@@ -51,7 +51,7 @@ begin
   clock200 <= not clock200 after 2.5 ns when not done else '0';
 
   dut: entity work.ethernet
-    generic map(num_buffers => 4)
+    generic map(num_buffers => 4, rx_stale_bits => 16) -- stale after 2^15 cycles, under 1 ms
     port map (
       clock => clock, clock50mhz => clock50, clock200 => clock200,
       reset => reset, irq => open, ethernet_cs => ethernet_cs,
@@ -359,6 +359,20 @@ begin
       expect_byte(16#de810#, id);
     end loop;
 
+    report "TEST: a stale full ring drops its oldest frame for a trigger";
+    controller_reset;
+    count := hyperrupts;
+    send_frame(0, 121);
+    send_frame(0, 122);
+    send_frame(0, 123);
+    wait for 1 ms; -- nobody pops: the ring goes stale
+    send_frame(1, 124);
+    assert hyperrupts = count+1 report "Trigger lost in stale full ring" severity failure;
+    expect_pending('1');
+    expect_byte(16#de810#, 124);
+    expect_byte(16#de870#, 16#a9#);
+    write_reg(16#d36e4#, 2);
+    expect_pending('0');
     report "TEST: reset releases a held frame and next trigger works";
     controller_reset;
     send_frame(1, 110);

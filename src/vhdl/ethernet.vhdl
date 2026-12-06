@@ -42,7 +42,10 @@ use work.debugtools.all;
 
 entity ethernet is
   generic (
-    num_buffers : in integer := 4
+    num_buffers : in integer := 4;
+    -- A ring the CPU has not popped for 2^(rx_stale_bits-1) CPU cycles
+    -- (about 0.4 s at 40.5 MHz) counts as stale, see rx_stale_counter.
+    rx_stale_bits : in integer := 25
     );
   port (
     clock : in std_logic;
@@ -401,6 +404,8 @@ architecture behavioural of ethernet is
 
   signal ack_rx_frame_toggle : std_logic := '0';
   signal last_ack_rx_frame_toggle : std_logic := '0';
+  -- CPU clock cycles since the CPU last popped an RX frame (saturating)
+  signal rx_stale_counter : unsigned(rx_stale_bits-1 downto 0) := (others => '0');
 
   -- The special $8000 key event is published only after the whole frame is
   -- committed and its buffer is forced into the CPU's RX window. RX then stays
@@ -1602,6 +1607,20 @@ begin  -- behavioural
 
       end if;
 
+      -- A ring the CPU stopped popping holds only stale frames. While the
+      -- magic frames are monitored, drop the oldest one when the ring is full,
+      -- so new frames, the trigger frame in particular, are still received.
+      -- Programs that service the ring (ETHLOAD executes ethlets from the
+      -- buffer the CPU sees) pop well within the timeout and are unaffected.
+      if last_ack_rx_frame_toggle /= ack_rx_frame_toggle then
+        rx_stale_counter <= (others => '0');
+      elsif rx_stale_counter(rx_stale_counter'high) = '0' then
+        rx_stale_counter <= rx_stale_counter + 1;
+      elsif eth_load_enable = '1' and rxbuff_id_ethside = rxbuff_id_cpuside
+        and hyperrupt_pending = '0' and hyperrupt_request_sync = hyperrupt_request_seen then
+        rxbuff_id_cpuside <= rxbuff_id_cpuside_plus1;
+      end if;
+
       
       -- Compute Ethernet RX buffer CS line state for reads
       rxbuffer_cs_vector <= (others => '0');
@@ -1872,6 +1891,7 @@ begin  -- behavioural
                 rxbuff_id_ethside <= 1;
                 rxbuff_id_cpuside <= 0;
                 eth_rx_blocked <= '0';
+                rx_stale_counter <= (others => '0');
               end if;
               
             when x"1" =>
