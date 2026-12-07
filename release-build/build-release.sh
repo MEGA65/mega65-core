@@ -214,6 +214,7 @@ if [[ ${REPACK} -eq 0 ]]; then
     cp ${BITPATH} ${PKGPATH}/${BITBASE}.bit
     cp ${BITPATHBASE}.log ${PKGPATH}/log/
     cp ${BITPATHBASE}.timing.txt ${PKGPATH}/log/
+    cp ${REPOPATH}/bin/${BITNAME/$BITMODEL/ghdl-smoke}.log ${PKGPATH}/log/
     VIOLATIONS=$( grep -c VIOL ${BITPATHBASE}.timing.txt )
     if [[ $VIOLATIONS -gt 0 ]]; then
         touch ${PKGPATH}/WARNING_${VIOLATIONS}_TIMING_VIOLATIONS
@@ -261,7 +262,7 @@ else
         echo "NOTE: converting r6 cor file to r5 version"
         mkdir ${PKGPATH}/beta-pcb
         touch ${PKGPATH}/beta-pcb/r5-bit-is-the-same-as-r6
-        ${CORETOOL} --convert ${PKGPATH}/${BITBASE}.cor ${PKGPATH}/beta-pcb/${BITBASER5}.cor --target mega65r5 
+        ${CORETOOL} --convert ${PKGPATH}/${BITBASE}.cor ${PKGPATH}/beta-pcb/${BITBASER5}.cor --target mega65r5
     fi
 fi
 ${CORETOOL} --verify ${PKGPATH}/${BITBASE}.cor

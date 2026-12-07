@@ -29,6 +29,11 @@ pipeline {
                 sh 'make flasher_files'
             }
         }
+        stage('Run GHDL Simlation of core design') {
+            steps {
+                sh 'make simulate-smoke USE_LOCAL_GHDL=1'
+            }
+        }
         stage('Build MEGA65R6') {
             steps {
                 catchError(buildResult: 'SUCCESS', stageResult: 'FAILURE', catchInterruptions: false) {
@@ -65,18 +70,23 @@ pipeline {
                 }
             }
         }
+        /*
+        // does not currently build, needs fixing
         stage('Build MEGA65R2') {
             steps {
                 catchError(buildResult: 'SUCCESS', stageResult: 'FAILURE', catchInterruptions: false) {
                     sh 'make bin/mega65r2.bit'
+                    sh 'make simulate-smoke USE_LOCAL_GHDL=1'
                     sh 'release-build/build-release.sh -noreg mega65r2 JENKINSGEN'
                 }
             }
         }
+        */
         stage('Build Nexys4DDR-Widget') {
             steps {
                 catchError(buildResult: 'SUCCESS', stageResult: 'FAILURE', catchInterruptions: false) {
                     sh 'make bin/nexys4ddr-widget.bit'
+                    sh 'make simulate-smoke USE_LOCAL_GHDL=1'
                     sh 'release-build/build-release.sh nexys4ddr-widget JENKINSGEN'
                 }
             }

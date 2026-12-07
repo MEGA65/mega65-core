@@ -101,6 +101,7 @@ src/tools/pngprepare/pngprepare
 src/tools/utilpacker/utilpacker
 src/tools/hyppotest
 src/tools/merge-issue
+src/tools/mkdriverom
 cpu_test
 
 # outputs
@@ -147,9 +148,7 @@ JENKINS_BUILD_ID
 JENKINS_BUILD_VERSION
 
 # GHDL full-system simulation artifacts
-/build/ghdl-local/
-/build/ghdl-bundled/
-/build/ghdl-rom/
-/s27kl0641.mem
-/src/tools/mkdriverom
-/ghdl-smoke.log
+build/ghdl-local/
+build/ghdl-bundled/
+build/ghdl-rom/
+

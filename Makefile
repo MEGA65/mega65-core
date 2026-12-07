@@ -514,10 +514,6 @@ OPL3VERILOG=		$(VERILOGSRCDIR)/calc_phase_inc.v \
 			$(VERILOGSRCDIR)/tremolo.v \
 			$(VERILOGSRCDIR)/vibrato.v
 
-# Provide an empty HyperRAM preload file if none exists.
-s27kl0641.mem:
-	touch $@
-
 # GHDL mcode simulation options
 # Retain VHDL-93 compatibility with the existing core,
 # avoiding conflicts with legacy debugtools functions.
@@ -568,6 +564,10 @@ $(GHDL_ROM_DIR)/dummy1541.bin:
 $(GHDL_DUMMY_ROM): $(GHDL_ROM_DIR)/dummy1541.bin $(TOOLDIR)/mkdriverom
 	$(TOOLDIR)/mkdriverom $< > $@
 
+# Provide an empty HyperRAM preload file if none exists.
+$(GHDL_ROM_DIR)/s27kl0641.mem:
+	touch $@
+
 GHDL_SIMULATIONVHDL = \
 	$(SIMULATIONVHDL) \
 	$(GHDL_DUMMY_ROM)
@@ -581,7 +581,7 @@ GHDL_WORK_DIR = build/ghdl-$(GHDL_VARIANT)/work
 simulate: $(GHDL_DEPEND) $(GHDL_SIMULATIONVHDL) \
 		$(ASSETS)/synthesised-60ns.dat \
 		$(GHDL_VITAL_DIR)/vital-obj93.cf \
-		s27kl0641.mem
+		$(GHDL_ROM_DIR)/s27kl0641.mem
 	$(info =============================================================)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
 	mkdir -p $(GHDL_WORK_DIR)
@@ -610,7 +610,7 @@ simulate-smoke:
 	@echo "Running GHDL smoke test (timeout: $(GHDL_SMOKE_TIMEOUT))..."
 	@timeout -k 10s $(GHDL_SMOKE_TIMEOUT) $(MAKE) simulate \
 		GHDL_SIM_RUN_FLAGS=--stop-time=1us \
-		> ghdl-smoke.log 2>&1 || \
+		> $(BIN_DIR)/ghdl-smoke.log 2>&1 || \
 		{ rc=$$?; tail -n 100 ghdl-smoke.log; \
 		  if [ $$rc -eq 124 ]; then \
 		    echo "ERROR: GHDL smoke test timed out after $(GHDL_SMOKE_TIMEOUT)" >&2; \
@@ -618,7 +618,8 @@ simulate-smoke:
 		    echo "ERROR: GHDL smoke test failed (exit $$rc)" >&2; \
 		  fi; \
 		  exit $$rc; }
-	@tail -n 20 ghdl-smoke.log
+	@cp $(BINDIR)/ghdl-smoke.log $(BINDIR)/ghdl-smoke-`cat $(SRCDIR)/version.txt`.log
+	@tail -n 20 $(BINDIR)/ghdl-smoke.log
 	@grep -qF 'simulation stopped by --stop-time @1us' ghdl-smoke.log || \
 		{ echo "ERROR: GHDL smoke test did not reach 1us" >&2; exit 1; }
 	@echo "GHDL smoke test PASSED"
