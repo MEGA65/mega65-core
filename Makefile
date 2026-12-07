@@ -160,7 +160,6 @@ TOOLS=	$(TOOLDIR)/etherhyppo/etherhyppo \
 	$(TOOLDIR)/hotpatch/hotpatch \
 	$(TOOLDIR)/hyppotest \
 	$(TOOLDIR)/monitor_load \
-	$(TOOLDIR)/mega65_ftp \
 	$(TOOLDIR)/monitor_save \
 	$(TOOLDIR)/on_screen_keyboard_gen \
 	$(TOOLDIR)/pngprepare/pngprepare \
@@ -1384,18 +1383,6 @@ $(BINDIR)/ftphelper.bin:	$(OPHIS_DEPEND) src/ftphelper.a65
 
 $(TOOLDIR)/ftphelper.c:	$(BINDIR)/ftphelper.bin $(TOOLDIR)/bin2c
 	$(TOOLDIR)/bin2c $(BINDIR)/ftphelper.bin helperroutine $(TOOLDIR)/ftphelper.c
-
-$(TOOLDIR)/mega65_ftp:	$(TOOLDIR)/mega65_ftp.c Makefile $(TOOLDIR)/ftphelper.c
-	$(CC) $(COPT) -o $(TOOLDIR)/mega65_ftp $(TOOLDIR)/mega65_ftp.c $(TOOLDIR)/ftphelper.c -lreadline
-
-$(TOOLDIR)/bitinfo:	$(TOOLDIR)/bitinfo.c Makefile 
-	$(CC) $(COPT) -g -Wall -o $(TOOLDIR)/bitinfo $(TOOLDIR)/bitinfo.c
-
-$(TOOLDIR)/bit2core:	$(TOOLDIR)/bit2core.c Makefile 
-	$(CC) $(COPT) -g -Wall -o $(TOOLDIR)/bit2core $(TOOLDIR)/bit2core.c
-
-$(TOOLDIR)/bit2mcs:	$(TOOLDIR)/bit2mcs.c Makefile
-	$(CC) $(COPT) -g -Wall -o $(TOOLDIR)/bit2mcs $(TOOLDIR)/bit2mcs.c
 
 $(TOOLDIR)/monitor_save:	$(TOOLDIR)/monitor_save.c Makefile
 	$(CC) $(COPT) -o $(TOOLDIR)/monitor_save $(TOOLDIR)/monitor_save.c
