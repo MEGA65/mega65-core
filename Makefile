@@ -601,6 +601,29 @@ simulate: $(GHDL_DEPEND) $(GHDL_SIMULATIONVHDL) \
 		-P$(GHDL_WORK_DIR) -P$(GHDL_VITAL_DIR) \
 		cpu_test $(GHDL_SIM_RUN_FLAGS)
 
+.PHONY: simulate-smoke
+
+GHDL_SMOKE_TIMEOUT ?= 10m
+
+# Check that the full-system simulation can successfully run for 1us.
+simulate-smoke:
+	$(call mbuild_header,$@)
+	@echo "Running GHDL smoke test (timeout: $(GHDL_SMOKE_TIMEOUT))..."
+	@timeout -k 10s $(GHDL_SMOKE_TIMEOUT) $(MAKE) simulate \
+		GHDL_SIM_RUN_FLAGS=--stop-time=1us \
+		> ghdl-smoke.log 2>&1 || \
+		{ rc=$$?; tail -n 100 ghdl-smoke.log; \
+		  if [ $$rc -eq 124 ]; then \
+		    echo "ERROR: GHDL smoke test timed out after $(GHDL_SMOKE_TIMEOUT)" >&2; \
+		  else \
+		    echo "ERROR: GHDL smoke test failed (exit $$rc)" >&2; \
+		  fi; \
+		  exit $$rc; }
+	@tail -n 20 ghdl-smoke.log
+	@grep -qF 'simulation stopped by --stop-time @1us' ghdl-smoke.log || \
+		{ echo "ERROR: GHDL smoke test did not reach 1us" >&2; exit 1; }
+	@echo "GHDL smoke test PASSED"
+
 UNISIM_VHDL=/opt/Xilinx/Vivado/2019.2/ids_lite/ISE/vhdl/src/unisims/*.vhd /opt/Xilinx/Vivado/2019.2/ids_lite/ISE/vhdl/src/unisims/primitive/*.vhd
 
 simulate-nvc:	$(SIMULATIONVHDL) $(ASSETS)/synthesised-60ns.dat
