@@ -214,7 +214,7 @@ if [[ ${REPACK} -eq 0 ]]; then
     cp ${BITPATH} ${PKGPATH}/${BITBASE}.bit
     cp ${BITPATHBASE}.log ${PKGPATH}/log/
     cp ${BITPATHBASE}.timing.txt ${PKGPATH}/log/
-    cp ${REPOPATH}/bin/${BITNAME/$BITMODEL/ghdl-smoke}.log ${PKGPATH}/log/
+    cp ${REPOPATH}/bin/${BITBASE/$BITMODEL/ghdl-smoke}.log ${PKGPATH}/log/
     VIOLATIONS=$( grep -c VIOL ${BITPATHBASE}.timing.txt )
     if [[ $VIOLATIONS -gt 0 ]]; then
         touch ${PKGPATH}/WARNING_${VIOLATIONS}_TIMING_VIOLATIONS
