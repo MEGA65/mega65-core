@@ -247,7 +247,7 @@ $(CBMCONVERT): FORCE
 
 $(MEGA65LIBCLIB):
 	$(SUBMODULEUPDATE)
-	make -C src/mega65-libc all
+	make -C src/mega65-libc USE_LOCAL_CC65=$(USE_LOCAL_CC65) all
 	make -C src/mega65-libc clean
 
 cc65/bin/cc65: cc65/bin/cc65
