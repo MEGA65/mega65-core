@@ -88,14 +88,19 @@ endif
 ifdef USE_LOCAL_GHDL
 	# use locally installed binary (requires 'ghdl' to be in the $PATH)
 	GHDL=	ghdl
+	# locate VITAL library for GHDL simulation
+	GHDL_VITAL_SRC=$(shell ghdl --vpi-library-dir)/ghdl/src/vital95
 	GHDL_DEPEND=
-        GHDL_VARIANT=local
+	GHDL_VARIANT=local
 else
 	# use the binary built from the submodule
 	GHDL=	ghdl/ghdl_mcode
+	# Local VITAL library for GHDL simulation.
+	GHDL_VITAL_SRC= ghdl/libraries/vital95
 	GHDL_DEPEND=$(GHDL)
-        GHDL_VARIANT=bundled
+	GHDL_VARIANT=bundled
 endif
+
 
 NVC=	nvc
 
@@ -527,11 +532,7 @@ GHDL_SIM_FLAGS ?= --std=93 -fsynopsys -frelaxed
 # by adding --ieee-asserts=disable (this hides potentially useful warnings).
 GHDL_SIM_RUN_FLAGS ?=
 
-# Local VITAL library for GHDL simulation.
-# Some system GHDL packages do not include the VITAL packages.
-GHDL_VITAL_SRC = ghdl/libraries/vital95
 GHDL_VITAL_DIR = build/ghdl-$(GHDL_VARIANT)/vital
-
 GHDL_VITAL_FILES = \
 	$(GHDL_VITAL_SRC)/vital_timing.vhdl \
 	$(GHDL_VITAL_SRC)/vital_timing-body.vhdl \
