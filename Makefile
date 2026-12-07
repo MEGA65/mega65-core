@@ -611,7 +611,7 @@ simulate-smoke:
 	@timeout -k 10s $(GHDL_SMOKE_TIMEOUT) $(MAKE) simulate \
 		GHDL_SIM_RUN_FLAGS=--stop-time=1us \
 		> $(BINDIR)/ghdl-smoke.log 2>&1 || \
-		{ rc=$$?; tail -n 100 ghdl-smoke.log; \
+		{ rc=$$?; tail -n 100 $(BINDIR)/ghdl-smoke.log; \
 		  if [ $$rc -eq 124 ]; then \
 		    echo "ERROR: GHDL smoke test timed out after $(GHDL_SMOKE_TIMEOUT)" >&2; \
 		  else \
