@@ -610,7 +610,7 @@ simulate-smoke:
 	@echo "Running GHDL smoke test (timeout: $(GHDL_SMOKE_TIMEOUT))..."
 	@timeout -k 10s $(GHDL_SMOKE_TIMEOUT) $(MAKE) simulate \
 		GHDL_SIM_RUN_FLAGS=--stop-time=1us \
-		> $(BIN_DIR)/ghdl-smoke.log 2>&1 || \
+		> $(BINDIR)/ghdl-smoke.log 2>&1 || \
 		{ rc=$$?; tail -n 100 ghdl-smoke.log; \
 		  if [ $$rc -eq 124 ]; then \
 		    echo "ERROR: GHDL smoke test timed out after $(GHDL_SMOKE_TIMEOUT)" >&2; \
@@ -620,7 +620,7 @@ simulate-smoke:
 		  exit $$rc; }
 	@cp $(BINDIR)/ghdl-smoke.log $(BINDIR)/ghdl-smoke-`cat $(SRCDIR)/version.txt`.log
 	@tail -n 20 $(BINDIR)/ghdl-smoke.log
-	@grep -qF 'simulation stopped by --stop-time @1us' ghdl-smoke.log || \
+	@grep -qF 'simulation stopped by --stop-time @1us' $(BINDIR)/ghdl-smoke.log || \
 		{ echo "ERROR: GHDL smoke test did not reach 1us" >&2; exit 1; }
 	@echo "GHDL smoke test PASSED"
 

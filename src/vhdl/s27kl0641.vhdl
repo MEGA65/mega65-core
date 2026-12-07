@@ -123,7 +123,7 @@ ENTITY s27kl0641 IS
         XOn                 :BOOLEAN := DefaultXOn;
 
         -- memory file to be loaded
-        mem_file_name       : STRING    := "s27kl0641.mem";
+        mem_file_name       : STRING    := "build/ghdl-rom/s27kl0641.mem";
         UserPreload         : BOOLEAN   := FALSE;
         SRManualOverride    :NATURAL    := 1;
         RefreshPeriod       :NATURAL    := 2;
