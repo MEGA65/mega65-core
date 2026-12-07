@@ -456,6 +456,11 @@ architecture behavioral of iomapper is
   signal last_key_scancode_toggle : std_logic := '0';
   signal last_eth_scancode_toggle : std_logic := '0';
   signal eth_scancode_toggle : std_logic := '0';
+  -- eth_scancode_toggle comes from the 50 MHz Ethernet clock domain
+  signal eth_scancode_toggle_meta : std_logic := '0';
+  signal eth_scancode_toggle_sync : std_logic := '0';
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of eth_scancode_toggle_meta, eth_scancode_toggle_sync : signal is "TRUE";
   signal eth_scancode : unsigned(15 downto 0) := to_unsigned(0,16);
 
   signal capslock_from_keymapper : std_logic := '1';
@@ -1802,13 +1807,16 @@ begin
       board_major <= board_major_int;
       board_minor <= board_minor_int;
       
+      eth_scancode_toggle_meta <= eth_scancode_toggle;
+      eth_scancode_toggle_sync <= eth_scancode_toggle_meta;
+
       if key_scancode_toggle /= last_key_scancode_toggle then
         last_key_scancode_toggle <= key_scancode_toggle;
         combined_scancode_toggle <= not internal_combined_scancode_toggle;
         internal_combined_scancode_toggle <= not internal_combined_scancode_toggle;
         combined_scancode <= key_scancode;
-      elsif eth_scancode_toggle /= last_eth_scancode_toggle then
-        last_eth_scancode_toggle <= eth_scancode_toggle;
+      elsif eth_scancode_toggle_sync /= last_eth_scancode_toggle then
+        last_eth_scancode_toggle <= eth_scancode_toggle_sync;
         combined_scancode_toggle <= not internal_combined_scancode_toggle;
         internal_combined_scancode_toggle <= not internal_combined_scancode_toggle;
         combined_scancode <= eth_scancode;
