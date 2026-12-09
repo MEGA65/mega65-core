@@ -57,7 +57,7 @@ begin
   clock200 <= not clock200 after 2.5 ns when not done else '0';
 
   dut: entity work.ethernet
-    generic map(num_buffers => 4, rx_stale_bits => 16, -- stale after 2^15 cycles, under 1 ms
+    generic map(num_buffers => 4, hyperrupt_rx_stale_timeout_counter_bits => 16, -- stale after 2^15 cycles, under 1 ms
                 hyperrupt_retry_dibits => retry_dibits)
     port map (
       clock => clock, clock50mhz => clock50, clock200 => clock200,
