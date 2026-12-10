@@ -29,7 +29,7 @@ pipeline {
                 sh 'make flasher_files'
             }
         }
-        stage('Run GHDL Simlation of core design') {
+        stage('Run GHDL Simulation of core design') {
             steps {
                 sh 'make simulate-smoke USE_LOCAL_GHDL=1'
             }

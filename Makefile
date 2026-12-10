@@ -89,7 +89,7 @@ ifdef USE_LOCAL_GHDL
 	# use locally installed binary (requires 'ghdl' to be in the $PATH)
 	GHDL=	ghdl
 	# locate VITAL library for GHDL simulation
-	GHDL_VITAL_SRC=$(shell ghdl --vpi-library-dir)/ghdl/src/vital95
+	GHDL_VITAL_SRC= ghdl/libraries/vital95
 	GHDL_DEPEND=
 	GHDL_VARIANT=local
 else
