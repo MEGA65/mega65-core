@@ -221,6 +221,7 @@ flasher_files: $(FLASHER_FILES)
 GEN_VERSION= \
 	$(VHDLSRCDIR)/version.vhdl \
 	src/monitor/version.a65 \
+	src/monitor/version.asm \
 	src/version.a65 \
 	src/version.asm \
 	src/version.txt \
@@ -1204,10 +1205,10 @@ $(UTILDIR)/cpusim.prg:	$(ACME_DEPEND) $(UTILDIR)/cpusim.asm
 $(SRCDIR)/monitor/monitor_dis.a65: $(SRCDIR)/monitor/gen_dis
 	$(SRCDIR)/monitor/gen_dis >$(SRCDIR)/monitor/monitor_dis.a65
 
-$(BINDIR)/monitor.m65:	$(OPHIS_DEPEND) $(SRCDIR)/monitor/monitor.a65 $(SRCDIR)/monitor/monitor_dis.a65 $(SRCDIR)/monitor/version.a65
+$(BINDIR)/monitor.m65:	$(ACME_DEPEND) $(SRCDIR)/monitor/monitor.asm $(SRCDIR)/monitor/monitor_dis.asm $(SRCDIR)/monitor/version.asm
 	$(info =============================================================)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
-	$(OPHIS_MON) -l $(SRCDIR)/monitor/monitor.list -m $(SRCDIR)/monitor/monitor.map -o $(BINDIR)/monitor.m65 $(SRCDIR)/monitor/monitor.a65
+	$(ACME) --cpu m65 -l $(SRCDIR)/monitor/monitor.list -r $(SRCDIR)/monitor/monitor.rpt -o $(BINDIR)/monitor.m65 -f plain $(SRCDIR)/monitor/monitor.asm
 
 $(SDCARD_DIR)/ETHLOAD.M65:	$(OPHIS_DEPEND) $(UTILDIR)/etherload.a65 $(UTILDIR)/version.a65
 	$(info =============================================================)

@@ -58,6 +58,7 @@ monitor.list
 monitor.map
 monitor.label
 monitor.lbl
+monitor.rpt
 
 # generated version files (by src/version.sh)
 bin/matrix_banner.txt

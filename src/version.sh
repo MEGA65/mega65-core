@@ -118,6 +118,10 @@ echo "wrote: src/version.a65"
 echo -e 'msg_gitcommit:\n\t!text "GIT: '${stringout}'"\n\t!8 0' > src/version.asm
 echo "wrote: src/version.asm"
 
+# (Acme !text already includes a null terminator.)
+echo -e 'msg_gitcommit:\n\t!text "GIT: '${stringout}'"\n' > src/monitor/version.asm
+echo "wrote: src/monitor/version.asm"
+
 echo 'msg_gitcommit: .byte "GIT: '${stringout}'"' > src/monitor/version.a65
 echo "wrote: src/monitor/version.a65"
 
