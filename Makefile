@@ -1203,7 +1203,7 @@ $(UTILDIR)/cpusim.prg:	$(ACME_DEPEND) $(UTILDIR)/cpusim.asm
 
 
 $(SRCDIR)/monitor/monitor_dis.a65: $(SRCDIR)/monitor/gen_dis
-	$(SRCDIR)/monitor/gen_dis >$(SRCDIR)/monitor/monitor_dis.a65
+	$(SRCDIR)/monitor/gen_dis >$(SRCDIR)/monitor/monitor_dis.asm
 
 $(BINDIR)/monitor.m65:	$(ACME_DEPEND) $(SRCDIR)/monitor/monitor.asm $(SRCDIR)/monitor/monitor_dis.asm $(SRCDIR)/monitor/version.asm
 	$(info =============================================================)

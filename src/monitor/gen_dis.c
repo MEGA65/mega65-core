@@ -158,7 +158,7 @@ int main(int argc, char **argv)
 
   // prefix character table
   printf("prefix_chars:\n");
-  printf("        .byte ");
+  printf("        !byte ");
   for (i = 0; i < sizeof(prefixChars) / sizeof(char); i++) {
     if (i > 0)
       printf(",");
@@ -169,10 +169,10 @@ int main(int argc, char **argv)
   // postfix string table
   for (i = 0; i < sizeof(postfixStrs) / sizeof(char *); i++) {
     printf("post_str%d:\n", i);
-    printf("        .byte \"%s\",0\n", postfixStrs[i]);
+    printf("        !text \"%s\",0\n", postfixStrs[i]);
   }
   // postfix string pointer table
-  printf("post_str_ptrs:\n        .word ");
+  printf("post_str_ptrs:\n        !word ");
   for (i = 0; i < sizeof(postfixStrs) / sizeof(char *); i++) {
     if (i > 0)
       printf(",");
@@ -183,7 +183,7 @@ int main(int argc, char **argv)
   printf("opnames_lo:\n");
   for (i = 0; i < sizeof(opcodeNames) / sizeof(opcodeNames[0]); i++) {
     if (i % 16 == 0)
-      printf("        .byte ");
+      printf("        !byte ");
     else
       printf(",");
     printf("$%02X", opcodeNames[i] & 0xff);
@@ -194,7 +194,7 @@ int main(int argc, char **argv)
   printf("opnames_hi:\n");
   for (i = 0; i < sizeof(opcodeNames) / sizeof(opcodeNames[0]); i++) {
     if (i % 16 == 0)
-      printf("        .byte ");
+      printf("        !byte ");
     else
       printf(",");
     printf("$%02X", opcodeNames[i] >> 8);
@@ -205,7 +205,7 @@ int main(int argc, char **argv)
   printf("opnameidx:\n");
   for (i = 0; i < 256; i++) {
     if (i % 16 == 0)
-      printf("        .byte ");
+      printf("        !byte ");
     else
       printf(",");
     printf("$%02X", opcode_name_idx[i]);
@@ -216,7 +216,7 @@ int main(int argc, char **argv)
   printf("opdata:\n");
   for (i = 0; i < 256; i++) {
     if (i % 16 == 0)
-      printf("        .byte ");
+      printf("        !byte ");
     else
       printf(",");
     printf("$%02X", opcode_data[i]);
