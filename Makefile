@@ -1227,10 +1227,10 @@ $(BINDIR)/diskmenu_c000.bin:   $(UTILDIR)/diskmenuc000.o $(CC65_DEPEND)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
 	$(LD65) $< --mapfile $*.map -o $*.bin
 
-$(BINDIR)/etherload.prg:	$(UTILDIR)/etherload.a65 $(OPHIS_DEPEND)
+$(BINDIR)/etherload.prg:	$(UTILDIR)/etherload.asm $(ACME_DEPEND)
 	$(info =============================================================)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
-	$(OPHIS) $(OPHISOPT) $< -l $*.list -m $*.map -o $*.prg
+	$(ACME) --cpu m65 -l $(UTILDIR)/etherload.list -r $(UTILDIR)/etherload.rpt -o $(BINDIR)/etherload.prg -f plain $(UTILDIR)/etherload.asm
 
 
 # ============================ done moved, print-warn, clean-target
