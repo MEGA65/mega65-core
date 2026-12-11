@@ -64,6 +64,7 @@ def translate_lines(lines):
         for pattern, repl in [
             (r'\.outfile\s+(.*)', lambda m: f'!to {m.group(1).strip()}, plain'),
             (r'\.word\s+(.*)', lambda m: f'!word {m.group(1).strip()}'),
+            (r'([@A-Za-z_]\w*)\s*\.word\s*$', lambda m: f'{m.group(1)} = *\n  * = * + 2'),
             (r'\.byte\s+(.*)', lambda m: f'!text {m.group(1).strip()}' if '"' in m.group(1) else f'!byte {m.group(1).strip()}'),
             (r'\.asciiz\s+(.*)', lambda m: f'!text {m.group(1).strip()}, 0'),
             (r'\.space\s+([@A-Za-z_]\w*)\s*,?\s*(.*)', lambda m: f'{m.group(1)} = *\n    * = * + {m.group(2).strip()}'),

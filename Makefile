@@ -950,13 +950,13 @@ $(SDCARD_DIR)/MEGA65.D81:	$(UTILITIES) $(CBMCONVERT)
 
 # ============================ done moved, print-warn, clean-target
 # ophis converts the *.a65 file (assembly text) to *.prg (assembly bytes)
-%.prg:	%.a65 $(OPHIS_DEPEND)
+%.prg:	%.asm $(ACME_DEPEND)
 	$(call mbuild_header,$@)
-	$(OPHIS) $(OPHISOPT) $< -l $*.list -m $*.map -o $*.prg
+	$(ACME) --cpu m65 -l $*.list -r $*.rpt -o $*.prg $<
 
-%.bin:	%.a65 $(OPHIS_DEPEND)
+%.bin:	%.a65 $(ACME_DEPEND)
 	$(call mbuild_header,$@)
-	$(OPHIS) $(OPHISOPT) $< -l $*.list -m $*.map -o $*.prg
+	$(OPHIS) $(OPHISOPT) $< -l $*.list -m $*.map -o $*_OPHIS.prg
 
 %.o:	%.s $(CC65_DEPEND)
 	$(call mbuild_header,$@)

@@ -36,23 +36,28 @@ src/*.list
 src/*.map
 src/*.label
 src/*.lbl
+src/*.rpt
 src/tests/*.list
 src/tests/*.map
 src/tests/*.label
 src/tests/*.lbl
+src/tests/*.rpt
 src/tools/*.list
 src/tools/*.map
 src/tools/*.label
 src/tools/*.lbl
+src/tools/*.rpt
 src/utilities/*.list
 src/utilities/*.map
 src/utilities/*.rpt
 src/utilities/*.label
 src/utilities/*.lbl
+src/utilities/*.rpt
 src/utilities/megaflash/*.list
 src/utilities/megaflash/*.map
 src/utilities/megaflash/*.label
 src/utilities/megaflash/*.lbl
+src/utilities/megaflash/*.rpt
 src/utilities/megaflash/work/
 src/utilities/megaflash/mf_screens*
 monitor.list
@@ -60,7 +65,6 @@ monitor.map
 monitor.label
 monitor.lbl
 monitor.rpt
-src/*.rpt
 
 # generated version files (by src/version.sh)
 bin/matrix_banner.txt
