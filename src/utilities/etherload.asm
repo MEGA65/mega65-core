@@ -126,19 +126,13 @@ waitingforpacket:
 	bne nextpacket
 	lda $16			; next header = $3a (ICMPv6)
 	cmp #$3a
-	beq +
-	jmp notnd
-+
+	lbne notnd
 	lda $15			; payload length >= 32
 	cmp #$20
-	bpl +
-	jmp notnd
-+
+	lbmi notnd
 	lda $38			; ICMPv6 type = 135 (ND solicitation)
 	cmp #$87
-	beq +
-	jmp notnd
-+
+	lbne notnd
 
 	; compare last three bytes of dst address with our own link local address
 	ldx #$02
@@ -156,9 +150,7 @@ ndloop0:
 ndloop2:
 	lda $40,x
 	cmp linklocaladdress,x
-	beq +
-	jmp notnd
-+
+	lbne notnd
 	dex
 	bpl ndloop2
 
@@ -324,22 +316,16 @@ notnd:
 	;
 	lda $16
 	cmp #$11
-	beq +
-	jmp nextpacket
-+
+	lbne nextpacket
 
 	; UDP port #4510
 	;
 	lda $3a
 	cmp #>4510
-	beq +
-	jmp nextpacket
-+
+	lbne nextpacket
 	lda $3b
 	cmp #<4510
-	beq +
-	jmp nextpacket
-+
+	lbne nextpacket
 
 	; packet body begins at $6840.
 	; if it begins with $A9 = LDA immediate, then jsr to the packet body.
@@ -348,9 +334,7 @@ notnd:
 	;
 	lda $40
 	cmp #$a9
-	beq +
-	jmp loop
-+
+	lbne loop
 
 	; packet does begin with A9, so JSR there
 	; The code in the packet will end with an RTS, bringing us back here,
