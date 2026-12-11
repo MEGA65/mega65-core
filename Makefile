@@ -1381,9 +1381,10 @@ hyppotest:	$(TOOLDIR)/hyppotest $(BINDIR)/HICKUP.M65 src/hyppo/HICKUP.sym src/hy
 $(TOOLDIR)/monitor_load:	$(TOOLDIR)/monitor_load.c $(TOOLDIR)/fpgajtag/*.c $(TOOLDIR)/fpgajtag/*.h Makefile
 	$(CC) $(COPT) -g -Wall -I/usr/include/libusb-1.0 -I/opt/local/include/libusb-1.0 -I/usr/local//Cellar/libusb/1.0.18/include/libusb-1.0/ -o $(TOOLDIR)/monitor_load $(TOOLDIR)/monitor_load.c $(TOOLDIR)/fpgajtag/fpgajtag.c $(TOOLDIR)/fpgajtag/util.c $(TOOLDIR)/fpgajtag/process.c -lusb-1.0 -lz -lpthread
 
-$(BINDIR)/ftphelper.bin:	$(OPHIS_DEPEND) src/ftphelper.a65
+$(BINDIR)/ftphelper.bin:	$(OPHIS_DEPEND) src/ftphelper.asm
 	$(call mbuild_header,$@)
-	$(OPHIS) $(OPHISOPT) src/ftphelper.a65
+	$(ACME) --cpu m65 -l src/ftphelper.list -r src/ftphelper.rpt -o $(BINDIR)/ftphelper.bin -f plain src/ftphelper.asm
+
 
 $(TOOLDIR)/ftphelper.c:	$(BINDIR)/ftphelper.bin $(TOOLDIR)/bin2c
 	$(TOOLDIR)/bin2c $(BINDIR)/ftphelper.bin helperroutine $(TOOLDIR)/ftphelper.c

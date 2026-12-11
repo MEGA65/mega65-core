@@ -31,7 +31,7 @@ exomized.prg
 # see issue #574
 # iomap.txt
 
-# ophis
+# ophis/acme
 src/*.list
 src/*.map
 src/*.label
@@ -60,6 +60,7 @@ monitor.map
 monitor.label
 monitor.lbl
 monitor.rpt
+src/*.rpt
 
 # generated version files (by src/version.sh)
 bin/matrix_banner.txt
