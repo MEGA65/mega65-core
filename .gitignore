@@ -46,6 +46,7 @@ src/tools/*.label
 src/tools/*.lbl
 src/utilities/*.list
 src/utilities/*.map
+src/utilities/*.rpt
 src/utilities/*.label
 src/utilities/*.lbl
 src/utilities/megaflash/*.list
@@ -70,6 +71,7 @@ src/monitor/version.a65
 src/utilities/version.h
 src/utilities/version.s
 src/utilities/version.a65
+src/utilities/version.asm
 src/vhdl/version.vhdl
 
 # generated vhdl

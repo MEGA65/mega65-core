@@ -131,6 +131,9 @@ echo "wrote: src/utilities/version.s"
 echo -e "_version:\n  .byte \"V:${freezerout^^}\", 0" > src/utilities/version.a65
 echo "wrote: src/utilities/version.a65"
 
+echo -e "_version:\n  !text \"V:${freezerout^^}\"" > src/utilities/version.asm
+echo "wrote: src/utilities/version.asm"
+
 cat assets/matrix_banner.txt | sed -e 's/GITCOMMITID/'"${stringout}"'/g' | src/tools/format_banner bin/matrix_banner.txt 50
 echo "wrote: bin/matrix_banner.txt"
 

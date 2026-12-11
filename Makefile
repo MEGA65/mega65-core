@@ -228,6 +228,7 @@ GEN_VERSION= \
 	$(BINDIR)/matrix_banner.txt \
 	$(UTILDIR)/version.s \
 	$(UTILDIR)/version.a65 \
+	$(UTILDIR)/version.asm \
 	$(UTILDIR)/version.h
 
 $(GEN_VERSION):	.git/HEAD ./src/version.sh $(ASSETS)/matrix_banner.txt $(TOOLDIR)/format_banner
@@ -1210,10 +1211,10 @@ $(BINDIR)/monitor.m65:	$(ACME_DEPEND) $(SRCDIR)/monitor/monitor.asm $(SRCDIR)/mo
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
 	$(ACME) --cpu m65 -l $(SRCDIR)/monitor/monitor.list -r $(SRCDIR)/monitor/monitor.rpt -o $(BINDIR)/monitor.m65 -f plain $(SRCDIR)/monitor/monitor.asm
 
-$(SDCARD_DIR)/ETHLOAD.M65:	$(OPHIS_DEPEND) $(UTILDIR)/etherload.a65 $(UTILDIR)/version.a65
+$(SDCARD_DIR)/ETHLOAD.M65:	$(ACME_DEPEND) $(UTILDIR)/etherload.asm $(UTILDIR)/version.asm
 	$(info =============================================================)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
-	$(OPHIS) $(OPHISOPT) -l $(UTILDIR)/etherload.list -m $(UTILDIR)/etherload.map -o $(SDCARD_DIR)/ETHLOAD.M65 $(UTILDIR)/etherload.a65
+	$(ACME) --cpu m65 -l $(UTILDIR)/etherload.list -r $(UTILDIR)/etherload.rpt -o $(SDCARD_DIR)/ETHLOAD.M65 -f plain $(UTILDIR)/etherload.asm
 
 # ============================ done moved, print-warn, clean-target
 $(UTILDIR)/diskmenuc000.o:     $(UTILDIR)/diskmenuc000.a65 $(UTILDIR)/diskmenu.a65 $(UTILDIR)/diskmenu_sort.a65 $(CC65_DEPEND)
