@@ -85,6 +85,7 @@ src/vhdl/uart_monitor.vhdl.tmp
 
 # generated ASM
 src/monitor/monitor_dis.a65
+src/monitor/monitor_dis.asm
 
 # executables
 src/tools/bin2c
