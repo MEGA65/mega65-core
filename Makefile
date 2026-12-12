@@ -33,21 +33,6 @@ ifndef DEBUG_HYPPO
 endif
 
 
-ifdef USE_LOCAL_OPHIS
-	# use locally installed binary (requires 'ophis' to be in the $PATH)
-	OPHIS=	ophis
-	OPHISOPT=	-4
-	OPHIS_MON= ophis -c
-	OPHIS_DEPEND=
-else
-	# use the binary built from the submodule
-	OPHIS=	Ophis/bin/ophis
-	OPHISOPT=	-4
-	OPHIS_MON= Ophis/bin/ophis -c
-	OPHIS_DEPEND=$(OPHIS)
-endif
-
-
 ifdef USE_LOCAL_ACME
 	# use locally installed binary (requires 'acme' to be in the $PATH)
 	ACME=	acme
@@ -261,11 +246,6 @@ cc65/bin/cc65: cc65/bin/cc65
 	$(call mbuild_header,$@)
 	$(SUBMODULEUPDATE)
 	( cd cc65 && make -j 8 )
-
-
-Ophis/bin/ophis:
-	$(SUBMODULEUPDATE)
-# nothing to do, Ophis submodule has the executable pre-built at Ophis/bin/ophis
 
 
 src/tools/acme/src/acme: FORCE
@@ -949,7 +929,7 @@ $(SDCARD_DIR)/MEGA65.D81:	$(UTILITIES) $(CBMCONVERT)
 
 
 # ============================ done moved, print-warn, clean-target
-# ophis converts the *.a65 file (assembly text) to *.prg (assembly bytes)
+# Acme converts the *.a65 file (assembly text) to *.prg (assembly bytes)
 %.prg:	%.asm $(ACME_DEPEND)
 	$(call mbuild_header,$@)
 	$(ACME) --cpu m65 -l $*.list -r $*.rpt -o $*.prg -f cbm $<
