@@ -6,10 +6,6 @@
 	path = cbmconvert
 	url = https://github.com/sasq64/cbmconvert.git
 	ignore = dirty
-[submodule "Ophis"]
-	path = Ophis
-	url = https://github.com/gardners/Ophis.git
-	ignore = dirty
 [submodule "src/mega65-fdisk"]
 	path = src/mega65-fdisk
 	url = https://github.com/MEGA65/mega65-fdisk.git

@@ -1,17 +1,13 @@
 
-	.outfile "src/tests/test_fdc_equal_flag.prg"
+	 * = $0801
 
-	 .word $0801
-	 .org $0801
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:	 !word 0
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
-    
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 	 ; enable FDC controller registers to be visible
 	 lda #$47
 	 sta $d02f
@@ -30,13 +26,13 @@ _next:	 .word 0
 	 lda #$40
 	 sta $d081
 
-	 nop
-	 nop
-	 nop
-	 nop
-	 nop
-	 nop
-	 
+	 clv
+	 clv
+	 clv
+	 clv
+	 clv
+	 clv
+
 
 wait_for_read_ready:
 	 ; complain if it failed to read a sector
@@ -122,4 +118,4 @@ failed_could_not_read_sector:
 	inc $d020
 	jmp failed_could_not_read_sector
 
-	 .scend
+	 ; (scend removed)

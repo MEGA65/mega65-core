@@ -4,9 +4,8 @@
 ; Now supports ARP replies to make life easier.
 
       ; make it start with SYS53000
-      .word $c000
-      .org $c000
-      .scope
+      * = $c000
+      ; (scope removed)
 
 ;	 .word $0801
 ;	 .org $0801
@@ -33,7 +32,7 @@ programentrypoint:
 	; 40MHz
 	lda #65
 	sta $0
-	
+
 	sei
 
 	; Disable screen to show only border
@@ -61,15 +60,15 @@ dloop:
 	; trigger dma job
 	lda #<dmalist
 	sta $d705
-	nop
+	clv
 	jmp dloop
 
 cloop:
 	lda $d050
 	sta $d020
-	nop
+	clv
 	jmp cloop
-	
+
 	inc $0427
 	lda $d051
 	sta $d021
@@ -95,7 +94,7 @@ c2:
 	sta $d6e0
 
 	; Map ethernet registers at $6000 - $7FFF
-	
+
 	; Ethernet controller really lives $FFDE000 - $FFDEFFF, so select $FF megabyte section for MAP LO
 	lda #$ff
 	ldx #$0f
@@ -209,7 +208,7 @@ arploop0:
 
 	; ok, so we have an ARP request.
 	; now we need to build the ARP reply and send it.
-	; We should copy the sender's 
+	; We should copy the sender's
 
 	inc $0426 ; XXX for debug
 
@@ -257,10 +256,10 @@ arploop4:
 	sta $6820,x
 	dex
 	bpl arploop4
-	
+
 	; packet should now all be ready - hit TX button
 	lda #$01
-	sta $d6e4	
+	sta $d6e4
 
 	; Fall through to rest of packet parser (even though it won't pass
 	; these tests -- it just saves a few bytes of code).
@@ -271,22 +270,22 @@ notarp:
 	lda $6810
 	sta $04a0
 	cmp #$45
-	bne waitingforpacket
+	lbne waitingforpacket
 
 	; is it UDP?
 	;
 	lda $6819
 	cmp #$11
-	bne waitingforpacket
+	lbne waitingforpacket
 
 	; UDP port #4510
 	;
 	lda $6826
 	cmp #>4510
-	bne waitingforpacket
+	lbne waitingforpacket
 	lda $6827
 	cmp #<4510
-	bne waitingforpacket
+	lbne waitingforpacket
 
 	; packet body begins at $0444 / $682C.
 	; if it begins with $A9 = LDA immediate, then jsr to the packet body.
@@ -295,7 +294,7 @@ notarp:
 	;
 	lda $682c
 	cmp #$a9
-	bne loop
+	lbne loop
 
 	; packet does begin with A9, so JSR there
 	;
@@ -307,70 +306,68 @@ notarp:
 	jmp loop
 
 arptemplate:
-	.byte $08,$06,$00,$01,$08,$00,$06,$04,$00,$01
+	!byte $08,$06,$00,$01,$08,$00,$06,$04,$00,$01
 
 
 dmalist:
 		; MEGA65 Enhanced DMA options
-		.byte $0A  ; Request format is F018A
-		.byte $80,$00 ; Source is $00xxxxx
-		.byte $81,$FF ; Destination is $FF
-		.byte $00  ; No more options
+		!byte $0A; Request format is F018A
+		!byte $80,$00; Source is $00xxxxx
+		!byte $81,$FF; Destination is $FF
+		!byte $00; No more options
 		; copy $0004000-$0007FFF to $FFF8000-$FFFBFFF
 		; F018A DMA list
 		; (MB offsets get set in routine)
-		.byte $00 ; copy + last request in chain
-		.word 503 ; size of copy is 400
-		.word colours ; starting at $4000
-		.byte $00   ; of bank $0
-		.word $3020 ; destination address is $8000
-		.byte $1d   ; of bank $D, hold dest address
-		.word $0000 ; modulo (unused)
+		!byte $00; copy + last request in chain
+		!word 503; size of copy is 400
+		!word colours; starting at $4000
+		!byte $00; of bank $0
+		!word $3020; destination address is $8000
+		!byte $1d; of bank $D, hold dest address
+		!word $0000; modulo (unused)
 
 colours:
-		.byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-		
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
 
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
 
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
 
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
-		.byte 0,1,2,3,4,5,0
-		
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
 
-	.checkpc $CFFF
-	.scend
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
 
-	.outfile "bin/etherload.prg"
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,6,7,8,9,$a,$b,$c,$d,$e,$f
+		!byte 0,1,2,3,4,5,0
+
+
+	!if * > $CFFF { !error "checkpc failed" }
+	; (scend removed)

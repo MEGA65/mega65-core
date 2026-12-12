@@ -2,21 +2,19 @@
 
 ; Include C64 BASIC program load header
 
-	 .word $0801
-	 .org $0801
+	 * = $0801
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:	 !word 0
 
-iter1:	 .byte 0
+iter1:	 !byte 0
 
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 programentrypoint:
-	
+
 	; Enable MEGA65 io
 	lda #$47
 	sta $d02f
@@ -85,15 +83,13 @@ l1:	lda sample_packet,x
 
 	jmp packetloop
 
-	.alias packet_length 66
+	packet_length = 66
 
 sample_packet:
-	.byte $ff,$ff,$ff,$ff,$ff,$ff,$41,$41,$41,$41,$41,$41,$08,$00,$0f,$10
-	.byte $11,$12,$13,$14,$15,$16,$17,$18,$19,$1a,$1b,$1c,$1d,$1e,$1f,$20
-	.byte $21,$22,$23,$24,$25,$26,$27,$28,$29,$2a,$2b,$2c,$2d,$2e,$2f,$30
-	.byte $31,$32,$33,$34,$00,$01,8,5,12,12,15,32,23,15,18,12
-	.byte 4,33
+	!byte $ff,$ff,$ff,$ff,$ff,$ff,$41,$41,$41,$41,$41,$41,$08,$00,$0f,$10
+	!byte $11,$12,$13,$14,$15,$16,$17,$18,$19,$1a,$1b,$1c,$1d,$1e,$1f,$20
+	!byte $21,$22,$23,$24,$25,$26,$27,$28,$29,$2a,$2b,$2c,$2d,$2e,$2f,$30
+	!byte $31,$32,$33,$34,$00,$01,8,5,12,12,15,32,23,15,18,12
+	!byte 4,33
 
-	.scend
-
-	.outfile "utilities/ethertxtest.prg"
+	; (scend removed)

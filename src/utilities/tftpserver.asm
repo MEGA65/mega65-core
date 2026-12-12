@@ -2,21 +2,19 @@
 
 ; Include C64 BASIC program load header
 
-	 .word $0801
-	 .org $0801
+	 * = $0801
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:	 !word 0
 
-iter1:	 .byte 0
+iter1:	 !byte 0
 
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 programentrypoint:
-	
+
 	; Enable MEGA65 io
 	lda #$47
 	sta $d02f
@@ -32,7 +30,7 @@ programentrypoint:
 	sta $d6e0
 	lda #1
 	sta $d6e0
-	
+
 	lda #<msg_startup
 	ldy #>msg_startup
 	jsr $ab1e
@@ -95,7 +93,7 @@ packetloop:
 	jsr $ffe4
 	sta $0427
 	cmp #$20
-	beq sendapacket
+	lbeq sendapacket
 
 	lda $d6e1
 	and #$20
@@ -131,9 +129,9 @@ loop1:	lda $6800,x
 	lda $6801
 	and #$0f
 	ldx $6800
-	jsr $BDCD   
+	jsr $BDCD
 	lda #$20
-	jsr $FFD2   
+	jsr $FFD2
 
 noshowpacket:
 	; Is it an IPv4 packet?
@@ -156,11 +154,11 @@ noshowpacket:
 	cmp #$ff
 	beq isicmpping
 	cmp #65
-	bne noticmpping 
+	bne noticmpping
 
 isicmpping:
 	; It's a ping packet.
-	jsr send_icmp_reply	
+	jsr send_icmp_reply
 
 isudp:
 	; Is the packet for us (last octet of IP == 65)?
@@ -205,7 +203,7 @@ arploop0:
 
 	; ok, so we have an ARP request.
 	; now we need to build the ARP reply and send it.
-	; We should copy the sender's 
+	; We should copy the sender's
 
 	inc $0426 ; XXX for debug
 
@@ -253,10 +251,10 @@ arploop4:
 	sta $6820,x
 	dex
 	bpl arploop4
-	
+
 	; packet should now all be ready - hit TX button
 	lda #$01
-	sta $d6e4	
+	sta $d6e4
 
 	; Fall through to rest of packet parser (even though it won't pass
 	; these tests -- it just saves a few bytes of code).
@@ -268,7 +266,7 @@ notarp:
 
 ; ----------------------------------------------------------------------------------------
 
-process_tftp_packet:	
+process_tftp_packet:
 
 	lda $682d
 	sta $0409
@@ -302,7 +300,7 @@ tftp_write_req:
 	sta seq_num+1
 
 	jsr print_src_ip
-	
+
 	lda #<msg_write_req
 	ldy #>msg_write_req
 	jsr $ab1e
@@ -333,12 +331,12 @@ wfc1:	lda $682e,y
 	ldy #>$4000
 	lda #$2e
 	sta $d640
-	nop
+	clv
 
 	; Look for file on FAT file system via hypervisor calls
 	lda #$34
 	sta $d640
-	nop
+	clv
 	bcs wfile_exists
 
 wfile_not_found:
@@ -346,7 +344,7 @@ wfile_not_found:
 
 	lda #<msg_write_file_not_found
 	ldy #>msg_write_file_not_found
-	jsr $ab1e	
+	jsr $ab1e
 
 	; Try to create file (name already setup, of course)
 	; Trick is we don't know the size! So just lie and say
@@ -362,7 +360,7 @@ wfile_not_found:
 	ldx #$00
 	lda #$1e
 	sta $d640
-	nop
+	clv
 	ldz #0
 
 	; Insert error message
@@ -380,7 +378,7 @@ wfnf1:	lda tftp_error_file_not_found_bytes,x
 	; Now setup common parts
 	jsr ether_setup_addresses
 	jsr ip_swap_addresses
-	
+
 	; Set packet length
 	lda #<70
 	sta $d6e2
@@ -397,19 +395,19 @@ wfile_exists:
 
 	lda #<msg_write_file_exists
 	ldy #>msg_write_file_exists
-	jsr $ab1e	
+	jsr $ab1e
 
 
 	; Close all open files
 	lda #$22
 	sta $d640
-	nop
+	clv
 
 	; Try to open this file
 	lda #$18
 	sta $d640
-	nop
-	bcs wfile_opened	
+	clv
+	bcs wfile_opened
 
 	; Insert error message
 	ldx #58
@@ -426,7 +424,7 @@ wfno1:	lda tftp_error_cant_open_file_bytes,x
 	; Now setup common parts
 	jsr ether_setup_addresses
 	jsr ip_swap_addresses
-	
+
 	; Set packet length
 	lda #<70
 	sta $d6e2
@@ -457,7 +455,7 @@ tftp_read_req:
 	sta seq_num+1
 
 	jsr print_src_ip
-	
+
 	lda #<msg_read_req
 	ldy #>msg_read_req
 	jsr $ab1e
@@ -488,12 +486,12 @@ fc1:	lda $682e,y
 	ldy #>$4000
 	lda #$2e
 	sta $d640
-	nop
+	clv
 
 	; Look for file on FAT file system via hypervisor calls
 	lda #$34
 	sta $d640
-	nop
+	clv
 	bcs file_exists
 
 file_not_found:
@@ -514,7 +512,7 @@ fnf1:	lda tftp_error_file_not_found_bytes,x
 	; Now setup common parts
 	jsr ether_setup_addresses
 	jsr ip_swap_addresses
-	
+
 	; Set packet length
 	lda #<70
 	sta $d6e2
@@ -532,13 +530,13 @@ file_exists:
 	; Close all open files
 	lda #$22
 	sta $d640
-	nop
+	clv
 
 	; Try to open this file
 	lda #$18
 	sta $d640
-	nop
-	bcs file_opened	
+	clv
+	bcs file_opened
 
 	; Insert error message
 	ldx #58
@@ -555,7 +553,7 @@ fno1:	lda tftp_error_cant_open_file_bytes,x
 	; Now setup common parts
 	jsr ether_setup_addresses
 	jsr ip_swap_addresses
-	
+
 	; Set packet length
 	lda #<70
 	sta $d6e2
@@ -589,7 +587,7 @@ tftp_send_next_data_block:
 	; main packet loop
 	lda #$1a
 	sta $d640
-	nop
+	clv
 
 	; Number of bytes read are reported in $YYXX
 	; so file away for later.
@@ -724,95 +722,95 @@ checksum_add_right:
 	rts
 
 checksum:
-	.word 0
+	!word 0
 
 seq_num:
-	.word 0
+	!word 0
 
 data_bytes:
-	.word 0
+	!word 0
 
 tftp_error_file_not_found_bytes:
 	; TFTP file not found error packet contents
-	.byte $08, $00    ; boring old-style ethernet frame
-	.byte $45, $00    ; IPv4
-	.byte $00, $38    ; IP packet length
-	.byte $86, $4b    ; Identification field (not used)
-	.byte $40, $00    ; Don't fragment. Not a fragment
-	.byte $40, $11    ; UDP protocol
-	.word 0           ; IP header checksum 
-	.word 0,0         ; Source IP address
-	.word 0,0         ; Destination IP address
-	.byte $00, $45    ; Source port
-	.byte $FF, $FF    ; Destination port 
-	.byte $00, $24    ; UDP packet Length
-	.byte $00, $00    ; UDP checksum
-	.byte $00,$05     ; TFTP Error opcode
-	.byte $00,$01     ; File not found
-	.byte "? FILE NOT FOUND ERROR",$00
-	.byte $00         ; pad to byte pair
+	!byte $08, $00; boring old-style ethernet frame
+	!byte $45, $00; IPv4
+	!byte $00, $38; IP packet length
+	!byte $86, $4b; Identification field (not used)
+	!byte $40, $00; Don't fragment. Not a fragment
+	!byte $40, $11; UDP protocol
+	!word 0; IP header checksum
+	!word 0,0; Source IP address
+	!word 0,0; Destination IP address
+	!byte $00, $45; Source port
+	!byte $FF, $FF; Destination port
+	!byte $00, $24; UDP packet Length
+	!byte $00, $00; UDP checksum
+	!byte $00,$05; TFTP Error opcode
+	!byte $00,$01; File not found
+	!text "? FILE NOT FOUND ERROR",$00
+	!byte $00; pad to byte pair
 
 tftp_error_cant_open_file_bytes:
 	; TFTP file not found error packet contents
-	.byte $08, $00    ; boring old-style ethernet frame
-	.byte $45, $00    ; IPv4
-	.byte $00, $38    ; IP packet length
-	.byte $86, $4b    ; Identification field (not used)
-	.byte $40, $00    ; Don't fragment. Not a fragment
-	.byte $40, $11    ; UDP protocol
-	.word 0           ; IP header checksum 
-	.word 0,0         ; Source IP address
-	.word 0,0         ; Destination IP address
-	.byte $00, $45    ; Source port
-	.byte $FF, $FF    ; Destination port 
-	.byte $00, $24    ; UDP packet Length
-	.byte $00, $00    ; UDP checksum
-	.byte $00,$05     ; TFTP Error opcode
-	.byte $00,$01     ; File not found
-	.byte "? CANT OPEN FILE ERROR",$00
-	.byte $00         ; pad to byte pair
+	!byte $08, $00; boring old-style ethernet frame
+	!byte $45, $00; IPv4
+	!byte $00, $38; IP packet length
+	!byte $86, $4b; Identification field (not used)
+	!byte $40, $00; Don't fragment. Not a fragment
+	!byte $40, $11; UDP protocol
+	!word 0; IP header checksum
+	!word 0,0; Source IP address
+	!word 0,0; Destination IP address
+	!byte $00, $45; Source port
+	!byte $FF, $FF; Destination port
+	!byte $00, $24; UDP packet Length
+	!byte $00, $00; UDP checksum
+	!byte $00,$05; TFTP Error opcode
+	!byte $00,$01; File not found
+	!text "? CANT OPEN FILE ERROR",$00
+	!byte $00; pad to byte pair
 
 
 tftp_data_packet_bytes:
 	; TFTP file not found error packet contents
-	.byte $08, $00    ; boring old-style ethernet frame
-	.byte $45, $00    ; IPv4
-	.byte $02, $20    ; IP packet length
-	.byte $86, $4b    ; Identification field (not used)
-	.byte $40, $00    ; Don't fragment. Not a fragment
-	.byte $40, $11    ; UDP protocol
-	.word 0           ; IP header checksum 
-	.word 0,0         ; Source IP address
-	.word 0,0         ; Destination IP address
-	.byte $00, $45    ; Source port
-	.byte $FF, $FF    ; Destination port 
-	.byte $02, $00    ; UDP packet Length
-	.byte $00, $00    ; UDP checksum
-	.byte $00, $03    ; TFTP Data packet
-	.word 0           ; Packet sequence number
+	!byte $08, $00; boring old-style ethernet frame
+	!byte $45, $00; IPv4
+	!byte $02, $20; IP packet length
+	!byte $86, $4b; Identification field (not used)
+	!byte $40, $00; Don't fragment. Not a fragment
+	!byte $40, $11; UDP protocol
+	!word 0; IP header checksum
+	!word 0,0; Source IP address
+	!word 0,0; Destination IP address
+	!byte $00, $45; Source port
+	!byte $FF, $FF; Destination port
+	!byte $02, $00; UDP packet Length
+	!byte $00, $00; UDP checksum
+	!byte $00, $03; TFTP Data packet
+	!word 0; Packet sequence number
 
 
 msg_read_req:
-	.byte " rEQUESTING FILE ",0
+	!text " rEQUESTING FILE ",0
 
 msg_write_req:
-	.byte " wRITING FILE ",0
+	!text " wRITING FILE ",0
 
 msg_startup:
-	.byte $93,$11,"mega65 tftp sERVER v0.0.1",$0d
-	.byte "ip ADDRESS IS X.X.X.65, WHERE X.X.X.X",$0d
-	.byte "IS YOUR NETWORK PREFIX.",$0d
-	.byte 0
+	!text $93,$11,"mega65 tftp sERVER v0.0.1",$0d
+	!text "ip ADDRESS IS X.X.X.65, WHERE X.X.X.X",$0d
+	!text "IS YOUR NETWORK PREFIX.",$0d
+	!byte 0
 
 msg_write_file_not_found:
-	.byte "fILE FOR WRITING DOES NOT EXIST.",$0d
-	.byte "cREATING FILE...",$0d,0
-	
+	!text "fILE FOR WRITING DOES NOT EXIST.",$0d
+	!text "cREATING FILE...",$0d,0
+
 msg_write_file_exists:
-	.byte "fILE FOR WRITING PRESENT OR CREATED.",$0d,0
+	!text "fILE FOR WRITING PRESENT OR CREATED.",$0d,0
 
 remote_port:
-	.word 0
+	!word 0
 
 ; ----------------------------------------------------------------------------------------
 
@@ -872,22 +870,22 @@ ether_copy_packet:
 	rts
 
 dmalist_e2:
-	.byte $0b ; Option $0B = F018B job
-	.byte $80,$FF ; Option: Source MB = $FF
-	.byte $81,$00 ; Option: Dest MB = $00
-	.byte $00 ; End of options
+	!byte $0b; Option $0B = F018B job
+	!byte $80,$FF; Option: Source MB = $FF
+	!byte $81,$00; Option: Dest MB = $00
+	!byte $00; End of options
 
-	.byte $00 ; Command = copy
-	.word $0400 ; Copy 1KB
+	!byte $00; Command = copy
+	!word $0400; Copy 1KB
 
-	.word $e802 ; Copy from $xxxE802
-	.byte $0D   ; Copy from $xxDxxxx
+	!word $e802; Copy from $xxxE802
+	!byte $0D; Copy from $xxDxxxx
 
-	.word $3800 ; Copy to $xxx3800
-	.byte $00   ; Copy to $xx0xxxx
+	!word $3800; Copy to $xxx3800
+	!byte $00; Copy to $xx0xxxx
 
-	.byte $00   ; No sub-command
-	.word $0000 ; Modulo = $0000 (not used)
+	!byte $00; No sub-command
+	!word $0000; Modulo = $0000 (not used)
 
 
 ether_packet_to_tx_buffer:
@@ -902,22 +900,22 @@ ether_packet_to_tx_buffer:
 	rts
 
 dmalist_e1:
-	.byte $0b ; Option $0B = F018B job
-	.byte $80,$00 ; Option: Source MB = $00
-	.byte $81,$FF ; Option: Dest MB = $FF
-	.byte $00 ; End of options
+	!byte $0b; Option $0B = F018B job
+	!byte $80,$00; Option: Source MB = $00
+	!byte $81,$FF; Option: Dest MB = $FF
+	!byte $00; End of options
 
-	.byte $00 ; Command = copy
-	.word $0400 ; Copy 1KB
+	!byte $00; Command = copy
+	!word $0400; Copy 1KB
 
-	.word $3800 ; Copy from $xxx3800
-	.byte $00   ; Copy from $xx0xxxx
+	!word $3800; Copy from $xxx3800
+	!byte $00; Copy from $xx0xxxx
 
-	.word $e800 ; Copy to $xxxE800
-	.byte $0D   ; Copy to $xxDxxxx
+	!word $e800; Copy to $xxxE800
+	!byte $0D; Copy to $xxDxxxx
 
-	.byte $00   ; No sub-command
-	.word $0000 ; Modulo = $0000 (not used)
+	!byte $00; No sub-command
+	!word $0000; Modulo = $0000 (not used)
 
 
 copy_sd_buffer_to_packet:
@@ -932,22 +930,22 @@ copy_sd_buffer_to_packet:
 	rts
 
 dmalist_e3:
-	.byte $0b ; Option $0B = F018B job
-	.byte $80,$FF ; Option: Source MB = $FF
-	.byte $81,$00 ; Option: Dest MB = $00
-	.byte $00 ; End of options
+	!byte $0b; Option $0B = F018B job
+	!byte $80,$FF; Option: Source MB = $FF
+	!byte $81,$00; Option: Dest MB = $00
+	!byte $00; End of options
 
-	.byte $00 ; Command = copy
-	.word $0200 ; Copy 512 bytes
+	!byte $00; Command = copy
+	!word $0200; Copy 512 bytes
 
-	.word $6E00 ; Copy from $xxx6E00
-	.byte $0D   ; Copy from $xx0xxxx
+	!word $6E00; Copy from $xxx6E00
+	!byte $0D; Copy from $xx0xxxx
 
-	.word $382E ; Copy to $xxxE800
-	.byte $00   ; Copy to $xxDxxxx
+	!word $382E; Copy to $xxxE800
+	!byte $00; Copy to $xxDxxxx
 
-	.byte $00   ; No sub-command
-	.word $0000 ; Modulo = $0000 (not used)
+	!byte $00; No sub-command
+	!word $0000; Modulo = $0000 (not used)
 
 
 
@@ -966,7 +964,7 @@ ether_tx_packet:
 	sta $d6e4
 
 txwaitloop:
-	lda $D6E4	
+	lda $D6E4
 	and #$06
 	sta $0402
 	beq txready
@@ -987,7 +985,7 @@ ether_setup_addresses:
 ml1:	sta $3806,x
 	dex
 	bpl ml1
-	
+
 	; Copy source MAC address to destination position
 	ldx #5
 ml2:	lda $6808,x ; skip 2 bytes for len etc, then 6 bytes of dest mac addr (broadcast)
@@ -1066,18 +1064,16 @@ l1:	lda sample_packet,x
 
 	jmp packetloop
 
-	.alias packet_length 68
+	packet_length = 68
 
 sample_packet:
-	.byte $ff,$ff,$ff,$ff,$ff,$ff,$41,$41,$41,$41,$41,$41,$08,$00,$0f,$10
-	.byte $11,$12,$13,$14,$15,$16,$17,$18,$19,$1a,$1b,$1c,$1d,$1e,$1f,$20
-	.byte $21,$22,$23,$24,$25,$26,$27,$28,$29,$2a,$2b,$2c,$2d,$2e,$2f,$30
-	.byte $31,$32,$33,$34,$00,$01,8,5,12,12,15,32,23,15,18,12
-	.byte 4,33,$2e,$2e
+	!byte $ff,$ff,$ff,$ff,$ff,$ff,$41,$41,$41,$41,$41,$41,$08,$00,$0f,$10
+	!byte $11,$12,$13,$14,$15,$16,$17,$18,$19,$1a,$1b,$1c,$1d,$1e,$1f,$20
+	!byte $21,$22,$23,$24,$25,$26,$27,$28,$29,$2a,$2b,$2c,$2d,$2e,$2f,$30
+	!byte $31,$32,$33,$34,$00,$01,8,5,12,12,15,32,23,15,18,12
+	!byte 4,33,$2e,$2e
 
 arptemplate:
-	.byte $08,$06,$00,$01,$08,$00,$06,$04,$00,$01
+	!byte $08,$06,$00,$01,$08,$00,$06,$04,$00,$01
 
-	.scend
-
-	.outfile "utilities/tftpserver.prg"
+	; (scend removed)

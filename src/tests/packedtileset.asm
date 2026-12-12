@@ -1,18 +1,14 @@
-	.outfile "packedtileset.prg"
+	 * = $0801
 
-	 .word $0801
-	 .org $0801
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:	 !word 0
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
+iter1:	 !byte 0
 
-iter1:	 .byte 0
-
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 	 ; C65GS IO
 	 lda #$47
 	 sta $d02f
@@ -35,14 +31,10 @@ iter1:	 .byte 0
 	 sta $fb
 	 lda #>$0004
 	 sta $fc
-	 nop
-	 nop
-	 lda ($f9),z
+	 lda [$f9],z
 	 sta tilecount+0
 	 inz
-	 nop
-	 nop
-	 lda ($f9),z
+	 lda [$f9],z
 	 sta tilecount+1
 	 ldz #$00
 
@@ -58,24 +50,16 @@ iter1:	 .byte 0
 
 	 ldz #$00
 
-	 nop
-	 nop
-	 lda ($f9),z
+	 lda [$f9],z
 	 sta $0400
 	 inz
-	 nop
-	 nop
-	 lda ($f9),z
+	 lda [$f9],z
 	 sta $0401
 	 inz
-	 nop
-	 nop
-	 lda ($f9),z
+	 lda [$f9],z
 	 sta $0402
 	 inz
-	 nop
-	 nop
-	 lda ($f9),z
+	 lda [$f9],z
 	 sta $0403
 	 inz
 
@@ -83,33 +67,27 @@ iter1:	 .byte 0
 
 	 lda #<$0040
 	 clc
-	 nop
-	 nop
-	 adc ($f9),z
+	 adc [$f9],z
 	 sta screen_addr+0
 	 lda #>$0040
 	 inz
-	 nop
-	 nop
-	 adc ($f9),z
+	 adc [$f9],z
 	 sta screen_addr+1
 	 lda #$04
 	 inz
-	 nop
-	 nop
-	 adc ($f9),z
+	 adc [$f9],z
 	 sta screen_addr+2
 
 	 ldz #$00
-	 
+
 	 ; Patch tile numbers ($40000 / $40 = $1000 as constant offset to add to tile numbers)
 
 	 ; Get pointer to screen memory lists
 	 ldx #3
-*	 lda screen_addr,x
+.anon_0	 lda screen_addr,x
 	 sta $f9,x
 	 dex
-	 bpl -
+	 bpl .anon_0
 
 	 ; We assume 800x480 = 100x60 chars = 6000 screen char byte pairs to patch
 	 lda #<6000
@@ -123,38 +101,30 @@ iter1:	 .byte 0
 
 @patchTileNumberLoop:
 	; read high byte
-	ldz #$00	
-	nop
-	nop
-	lda ($f9),z
+	ldz #$00
+	lda [$f9],z
 	clc
 	adc #<$100d           ; $0340 / $40 = $0D
-	nop
-	nop
-	sta ($f9),z
+	sta [$f9],z
 
 	inz
-	nop
-	nop
-	lda ($f9),z
+	lda [$f9],z
 	adc #>$100d           ; $40000 / $40 = $1000
-	nop
-	nop
-	sta ($f9),z
-	
+	sta [$f9],z
+
 	ldz #$00
 
 	; advance pointer
 	inw $f9
 	inw $f9
-	bne +
+	bne .anon_1
 	inw $fb
-*
+.anon_1
 	; Have we done it all yet?
 	inc $0400
-	bne +
+	bne .anon_2
 	inc $0401
-*
+.anon_2
 	dew $fd
 	bne @patchTileNumberLoop
 
@@ -192,9 +162,9 @@ iter1:	 .byte 0
 	 STA $D048
 	 LDA #>60
 	 STA $D049
-	 LDA #<[60+480] ; Bottom border position
+	 LDA #<(60+480) ; Bottom border position
 	 STA $D04A
-	 LDA #>[60+480]
+	 LDA #>(60+480)
 	 STA $D04B
 
 	 ; Chargen X and Y positions
@@ -212,53 +182,53 @@ iter1:	 .byte 0
 	 STA $D058
 	 LDA #>200
 	 STA $D059
-	 LDA #100      ; draw 100 chars 
+	 LDA #100      ; draw 100 chars
 	 STA $D05E
 
 	 ; Screen memory start
 	 ldx #3
-*	 lda screen_addr,x
+.anon_3	 lda screen_addr,x
 	 STA $D060,x
 	 dex
-	 bpl -
-	 
+	 bpl .anon_3
+
 
 	 rts
 
-tilecount:	.word 0
-screen_addr:	.word 0,0
+tilecount:	!word 0
+screen_addr:	!word 0,0
 
 palette_dmalist:
 		; copy palette
 
 		; MEGA65 Enhanced DMA options
-		.byte $0A      ; Request format is F018A
-		.byte $80,$00 ; source MB is $00xxxxx
-		.byte $81,$FF ; dest MB $FFxxxxx
-		.byte $00 ; end of options marker
+		!byte $0A; Request format is F018A
+		!byte $80,$00; source MB is $00xxxxx
+		!byte $81,$FF; dest MB $FFxxxxx
+		!byte $00; end of options marker
 		; F018A format request follows
-		.byte $04 ; COPY + chain
-		.word $0300 ; 3x$100 palettes = $300
+		!byte $04; COPY + chain
+		!word $0300; 3x$100 palettes = $300
 		; source address
-		.word $0040
-		.byte $04
+		!word $0040
+		!byte $04
 		; destination address ($xxD3100)
-		.word $3100
-		.byte $0D 
-		.byte $00,00 ; Modulo
+		!word $3100
+		!byte $0D
+		!byte $00,00; Modulo
 
 		; Clear colour RAM
 		;
 		; MEGA65 DMA options
-		.byte $00     ; no more options
+		!byte $00; no more options
 		; F018A dma list
-		.byte $03     ; FILL + not chained
-		.word 12000   ; 100x60x2 bytes per char
-		.byte $00     ; fill with $00
-		.byte $00,$00 ; rest of source address is ignored in fill
-		.word $0000   ;
-		.byte $08     ; 
-		.word $0000   ; modulo (unused)
+		!byte $03; FILL + not chained
+		!word 12000; 100x60x2 bytes per char
+		!byte $00; fill with $00
+		!byte $00,$00; rest of source address is ignored in fill
+		!word $0000;
+		!byte $08;
+		!word $0000; modulo (unused)
 
 
 unpack:
@@ -287,13 +257,13 @@ unpack:
 	 ldy #$00
 
 unpack_loop:
-	; 
+	;
 	lda ($fd),y
 	; show we are doing something
 	sta $d020
 	sta $0427
 	; $00 code byte = end of packed stream
-	bne +
+	bne .anon_4
 
 	; Restore bits of screen we used to show unpack activity
 	pla
@@ -302,23 +272,21 @@ unpack_loop:
 	sta $d020
 
 	rts
-*	bmi @isRLEToken
+.anon_4	bmi @isRLEToken
 
 	; Literal string: copy A bytes
 	inw $fd
 	tax
 @literalCopyLoop:
 	lda ($fd),y
-	nop
-	nop
-	sta ($f9),z
+	sta [$f9],z
 
 	; Update source and destination addresses
 	inw $fd
 	inw $f9
-	bne +
+	bne .anon_5
 	inw $fb
-*
+.anon_5
 	dex
 	bne @literalCopyLoop
 	jmp unpack_loop
@@ -334,20 +302,18 @@ unpack_loop:
 	lda ($fd),y
 	inw $fd
 @RLEFillLoop:
-	nop
-	nop
-	sta ($f9),z
+	sta [$f9],z
 
 	; Update destination address
 	inw $f9
-	bne +
+	bne .anon_6
 	inw $fb
-*
+.anon_6
 	; more bytes to go?
 	dex
 	bne @RLEFillLoop
 	jmp unpack_loop
-	
+
 @isRLE2Token:
 	; get number of iterations
 	inw $fd
@@ -365,32 +331,28 @@ unpack_loop:
 @RLE2FillLoop:
 
 	lda byte1
-	nop
-	nop
-	sta ($f9),z
+	sta [$f9],z
 
 	; Update destination address
 	inw $f9
-	bne +
+	bne .anon_7
 	inw $fb
-*
+.anon_7
 	lda byte2
-	nop
-	nop
-	sta ($f9),z
+	sta [$f9],z
 
 	; Update destination address
 	inw $f9
-	bne +
+	bne .anon_8
 	inw $fb
-*
+.anon_8
 	; more bytes to go?
 	dex
 	bne @RLE2FillLoop
 	jmp unpack_loop
 
-byte1:	.byte 0
-byte2: 	.byte 0
+byte1:	!byte 0
+byte2: 	!byte 0
 
 packed_data:
-	 .scend
+	 ; (scend removed)

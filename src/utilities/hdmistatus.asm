@@ -2,17 +2,15 @@
 
 ; Include C65 BASIC program load header
 
-	 .word $2001
-	 .org $2001
+	 * = $2001
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $FE,$02,"0:", $9e, " 8151", $AA, "65",0      ; BANK 0: SYS 8151+65 (=8216)
-_next:	 .word 0
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $FE,$02,"0:", $9e, " 8151", $AA, "65",0; BANK 0: SYS 8151+65 (=8216)
+@next:	 !word 0
 
-	 .checkpc 8216
-	 .advance 8216
-
+	 !if * > 8216 { !error "checkpc failed" }
+	 !fill (8216) - *
 programentrypoint:
 
 	sei
@@ -36,7 +34,7 @@ programentrypoint:
 
 	lda #0
 	sta $d020
-	
+
 	; Enable MEGA65 io
 	lda #$47
 	sta $d02f
@@ -76,7 +74,7 @@ programentrypoint:
 	lda $d610
 	beq @nokey
 	sta $d610
-	
+
 	cmp #$61
 	bne @notkeya
 	lda $d61a
@@ -129,10 +127,9 @@ programentrypoint:
 @reg_read_loop:
 	; Re-read I2C register values
 	tza
-	tax   
-;	dex  ; shift around by 1, to make up for register rotation problem described above 
-	nop
-	lda ($fc),z
+	tax
+;	dex  ; shift around by 1, to make up for register rotation problem described above
+	lda [$fc],z
 	sta $1400,x
 	inz
 	bne @reg_read_loop
@@ -142,44 +139,44 @@ programentrypoint:
 	jsr $ffd2
 
 	jsr print_inline
-	.byte "cHIP IS adv",0
+	!text "cHIP IS adv",0
 	lda $14f5
 	jsr print_hexbyte
 	lda $14f6
 	jsr print_hexbyte
 	jsr print_inline
-	.byte ", REV ",0
+	!text ", REV ",0
 	lda $1400
 	jsr print_hexbyte
 	jsr print_inline
-	.byte 13,"aUDIO n=",0
+	!text 13,"aUDIO n=",0
 	ldx $1403
 	ldy $1402
 	jsr print_dec
 	jsr print_inline
-	.byte ", cts=",0
+	!text ", cts=",0
 	ldx $1409
 	ldy $1408
 	jsr print_dec
 	jsr print_inline
-	.byte " (dETECTED cts=",0
+	!text " (dETECTED cts=",0
 	ldx $1406
 	ldy $1405
 	jsr print_dec
 	jsr print_inline
-	.byte ", cts MODE IS ",0
+	!text ", cts MODE IS ",0
 	lda $140a
 	bpl @ctsisauto
 	jsr print_inline
-	.byte "manual)",13,0
+	!text "manual)",13,0
 	jmp @ctsnotauto
 @ctsisauto:
 	jsr print_inline
-	.byte "auto)",0
+	!text "auto)",0
 @ctsnotauto:
 	jsr print_inline
-	.byte ", sOURCE=",0
-	
+	!text ", sOURCE=",0
+
 	lda $140a
 	and #$70
 	lsr
@@ -198,61 +195,61 @@ programentrypoint:
 	bne @audiosourceloop
 
 	jsr print_inline
-	.byte 13,"avd7511 spdif tx = ",0
+	!text 13,"avd7511 spdif tx = ",0
 	lda $140b
 	bpl @spdifoff
 	jsr print_inline
-	.byte "on ",0
+	!text "on ",0
 	jmp @spdifonoffdone
 @spdifoff:
 	jsr print_inline
-	.byte "off",0
+	!text "off",0
 @spdifonoffdone:
 	jsr print_inline
-	.byte ", mega65 spdif out = ",0
+	!text ", mega65 spdif out = ",0
 	lda $d61a
 	and #$01
 	beq @mspdifoff
 	jsr print_inline
-	.byte "on ",0
+	!text "on ",0
 	jmp @mspdifonoffdone
 @mspdifoff:
 	jsr print_inline
-	.byte "off",0
+	!text "off",0
 @mspdifonoffdone:
 	jsr print_inline
-	.byte ", vic-iv MODE = ",0
-	lda $d06f	
+	!text ", vic-iv MODE = ",0
+	lda $d06f
 	bpl @mpal
 	jsr print_inline
-	.byte "ntsc ",0
+	!text "ntsc ",0
 	jmp @mnotntsc
 @mpal:
 	jsr print_inline
-	.byte "pal  ",0
+	!text "pal  ",0
 @mnotntsc:
 
 	jsr print_inline
-	.byte 13,"aUDIO STREAM IS: ",0
+	!text 13,"aUDIO STREAM IS: ",0
 	lda $1412
 	bpl @mpcm
 	jsr print_inline
-	.byte "NON-pcm, ",0
+	!text "NON-pcm, ",0
 	jmp @mnotpcm
 @mpcm:
 	jsr print_inline
-	.byte "pcm,     ",0
+	!text "pcm,     ",0
 @mnotpcm:
 
 	lda $1412
 	and #$20
 	beq @mcopyright
 	jsr print_inline
-	.byte "not-cOPYRIGHT, ",0
+	!text "not-cOPYRIGHT, ",0
 	jmp @mnotcopyright
 @mcopyright:
 	jsr print_inline
-	.byte "cOPYRIGHT,     ",0
+	!text "cOPYRIGHT,     ",0
 @mnotcopyright:
 
 	lda $1414
@@ -274,7 +271,7 @@ programentrypoint:
 	cpx #8
 	bne @samplesizeloop
 	jsr print_inline
-	.byte "BITS/SAMPLE, ",0
+	!text "BITS/SAMPLE, ",0
 
 
 	lda $1415
@@ -295,21 +292,21 @@ programentrypoint:
 	bne @samplerateloop
 
 	jsr print_inline
-	.byte 13,"    mANUAL MODE: ",0
+	!text 13,"    mANUAL MODE: ",0
 	lda $143c
 	and #$3f
 	tax
 	jsr print_video_mode
 
 	jsr print_inline
-	.byte 13,"aNNOUNCING MODE: ",0
+	!text 13,"aNNOUNCING MODE: ",0
 	lda $143d
 	and #$3f
 	tax
 	jsr print_video_mode
 
 	jsr print_inline
-	.byte 13,"  dETECTED MODE: ",0
+	!text 13,"  dETECTED MODE: ",0
 	lda $143e
 	lsr
 	lsr
@@ -318,7 +315,7 @@ programentrypoint:
 	jsr print_video_mode
 
 	jsr print_inline
-	.byte 13,"aux dETECTED: ",0
+	!text 13,"aux dETECTED: ",0
 	lda $143f
 	and #$e0
 	lsr
@@ -334,7 +331,7 @@ programentrypoint:
 	jsr print_xth_message
 
 	jsr print_inline
-	.byte 13,"rASTERS ",0
+	!text 13,"rASTERS ",0
 	lda $143f
 	and #$18
 	lsr
@@ -350,20 +347,20 @@ programentrypoint:
 	jmp @main_loop
 
 raster_counts:
-	.byte "??? LINES",0
-	.byte "262/312 LINES",0
-	.byte "263/313 LINES",0
-	.byte "???/314 LINES",0
+	!text "??? LINES",0
+	!text "262/312 LINES",0
+	!text "263/313 LINES",0
+	!text "???/314 LINES",0
 
 aux_vic_detect:
-	.byte "sET BY rEGISTER 0X3e",0
-	.byte "240P nOT ACTIVE",0
-	.byte "576I nOT ACTIVE",0
-	.byte "288P nOT ACTIVE",0
-	.byte "480I aCTIVE",0
-	.byte "240P aCTIVE",0
-	.byte "576I aCTIVE",0
-	.byte "288P aCTIVE",0
+	!text "sET BY rEGISTER 0X3e",0
+	!text "240P nOT ACTIVE",0
+	!text "576I nOT ACTIVE",0
+	!text "288P nOT ACTIVE",0
+	!text "480I aCTIVE",0
+	!text "240P aCTIVE",0
+	!text "576I aCTIVE",0
+	!text "288P aCTIVE",0
 
 print_video_mode:
 	; X has video mode
@@ -398,7 +395,7 @@ print_xth_message:
 @foundvideoname:
 	; Found name, so now print it
 	ldy #0
-@printvideonameloop:	
+@printvideonameloop:
 	lda ($50),y
 	beq @endofvideonamefound
 	phy
@@ -414,44 +411,44 @@ print_xth_message:
 	iny
 	cpy #27                   ; max video name length + 2
 	bne @endofvideonamefound
-	
+
 	rts
 
 sample_rate_list:
-	.byte "44.1khZ "
-	.byte "iNVALID "
-	.byte "48khZ   "
-	.byte "32khZ   "
-	.byte "iNVALID "
-	.byte "iNVALID "
-	.byte "iNVALID "
-	.byte "iNVALID "
-	.byte "88.2khZ "
-	.byte "hbr     "
-	.byte "96khZ   "
-	.byte "iNVALID "
-	.byte "176.4khZ"
-	.byte "iNVALID "
-	.byte "192khZ  "
-	.byte "iNVALID "
+	!text "44.1khZ "
+	!text "iNVALID "
+	!text "48khZ   "
+	!text "32khZ   "
+	!text "iNVALID "
+	!text "iNVALID "
+	!text "iNVALID "
+	!text "iNVALID "
+	!text "88.2khZ "
+	!text "hbr     "
+	!text "96khZ   "
+	!text "iNVALID "
+	!text "176.4khZ"
+	!text "iNVALID "
+	!text "192khZ  "
+	!text "iNVALID "
 
 sample_size_list:
-	.byte "nOTsPEC "
-	.byte "nOTsPEC "
-	.byte "16 ",0,0,0,0,0
-	.byte "20 ",0,0,0,0,0
-	.byte "18 ",0,0,0,0,0
-	.byte "22 ",0,0,0,0,0
-	.byte "nOdESC ",0,0
-	.byte "nOdESC ",0,0
-	.byte "19 ",0,0,0,0,0
-	.byte "23 ",0,0,0,0,0
-	.byte "20 ",0,0,0,0,0
-	.byte "24 ",0,0,0,0,0
-	.byte "17 ",0,0,0,0,0
-	.byte "21 ",0,0,0,0,0
-	.byte "nOdESC ",0,0
-	.byte "nOdESC ",0,0
+	!text "nOTsPEC "
+	!text "nOTsPEC "
+	!text "16 ",0,0,0,0,0
+	!text "20 ",0,0,0,0,0
+	!text "18 ",0,0,0,0,0
+	!text "22 ",0,0,0,0,0
+	!text "nOdESC ",0,0
+	!text "nOdESC ",0,0
+	!text "19 ",0,0,0,0,0
+	!text "23 ",0,0,0,0,0
+	!text "20 ",0,0,0,0,0
+	!text "24 ",0,0,0,0,0
+	!text "17 ",0,0,0,0,0
+	!text "21 ",0,0,0,0,0
+	!text "nOdESC ",0,0
+	!text "nOdESC ",0,0
 
 
 print_inline:
@@ -496,7 +493,7 @@ print_hexdigit:
 	rts
 
 hexdigits:
-	.byte "0123456789ABCDEF"
+	!text "0123456789ABCDEF"
 
 print_dec:
 	; print the number in YYXX as a decimal number
@@ -556,7 +553,7 @@ print_dec:
 	inz
 	dey
 	bne @pdl1
-	
+
 	cpz #80
 	beq @pdnormalise
 	plx
@@ -594,8 +591,7 @@ print_dec:
 	rts
 
 write_i2c_reg:
-	nop
-	sta ($fc),z
+	sta [$fc],z
 
 	; Wait a while to let register writing complete
 	lda #$40
@@ -607,91 +603,89 @@ write_i2c_reg:
 	rts
 
 dec_buffer:
-	.byte 0,0,0,0,0
+	!byte 0,0,0,0,0
 
 values:
-	.byte "00001","00002","00004","00008","00016","00032"
-	.byte "00064","00128","00256","00512","01024","02048"
-	.byte "04096","08192","16384","32768"
+	!text "00001","00002","00004","00008","00016","00032"
+	!text "00064","00128","00256","00512","01024","02048"
+	!text "04096","08192","16384","32768"
 
 audio_sources:
-	.byte "i2s",0,0,0,0,0
-	.byte "spdif",0,0,0
-	.byte "dsd",0,0,0,0,0
-	.byte "hbr",0,0,0,0,0
-	.byte "dst",0,0,0,0,0
-	.byte "???",0,0,0,0,0
-	.byte "???",0,0,0,0,0
-	.byte "???",0,0,0,0,0
+	!text "i2s",0,0,0,0,0
+	!text "spdif",0,0,0
+	!text "dsd",0,0,0,0,0
+	!text "hbr",0,0,0,0,0
+	!text "dst",0,0,0,0,0
+	!text "???",0,0,0,0,0
+	!text "???",0,0,0,0,0
+	!text "???",0,0,0,0,0
 
 hdmi_mode_names:
-	.byte "vic uNAVAILABLE",0
-	.byte "vga (640X480) 4:3",0
-	.byte "480P-60, 4:3",0
-	.byte "480P-60, 16:9",0
-	.byte "720P-60, 16:9",0
-	.byte "1080I-60, 16:9",0
-	.byte "480I-60, 2x cLK, 4:3",0
-	.byte "480I-60, 2x cLK, 16:9",0
-	.byte "240P-60, 2x cLK, 4:3",0
-	.byte "240P-60, 2x cLK, 16:9",0
-	.byte "480I-60, 4x cLK, 4:3",0
-	.byte "480I-60, 4x cLK, 16:9",0
-	.byte "240P-60, 8x cLK, 4:3",0
-	.byte "240P-60, 8x cLK, 16:9",0
-	.byte "480P-60, 2x cLK, 4:3",0
-	.byte "480P-60, 2x cLK, 16:9",0
-	.byte "1080P-60, 16:9",0
-	.byte "576P-50, 4:3",0
-	.byte "576P-50, 16:9",0
-	.byte "720P-50, 16:9",0
-	.byte "1080I-50, 16:9",0
-	.byte "576I-50, 2x cLK, 4:3",0
-	.byte "576I-50, 2x cLK, 16:9",0
-	.byte "288P-50, 2x cLK, 4:3",0
-	.byte "288P-50, 2x cLK, 16:9",0
-	.byte "576I-50, 4x cLK, 4:3",0
-	.byte "576I-50, 4x cLK, 16:9",0
-	.byte "288P-50, 8x cLK, 4:3",0
-	.byte "288P-50, 8x cLK, 16:9",0
-	.byte "576P-50, 2x cLK, 4:3",0
-	.byte "576P-50, 2x cLK, 16:9",0
-	.byte "1080P-50, 16:9",0
-	.byte "1080P-24, 16:9",0
-	.byte "1080P-25, 16:9",0
-	.byte "1080P-30, 16:9",0
-	.byte "480P-60, 4x cLK, 4:3",0
-	.byte "480P-60, 4x cLK, 16:9",0
-	.byte "576P-50, 4x cLK, 4:3",0
-	.byte "576P-50, 4x cLK, 16:9",0
-	.byte "1080I-50, aLT bLANKING",0
-	.byte "1080I-100, 16:9",0
-	.byte "720P-100, 16:9",0
-	.byte "576P-100, 4:3",0
-	.byte "576P-100, 16:9",0
-	.byte "576I-100, 4:3",0
-	.byte "576I-100, 16:9",0
-	.byte "1080I-120, 16:9",0
-	.byte "720P-120, 16:9",0
-	.byte "480P-120, 4:3",0
-	.byte "480P-120, 16:9",0
-	.byte "480P-120, 4:3",0
-	.byte "480I-120, 16:9",0
-	.byte "576P-200, 4:3",0
-	.byte "576P-200, 16:9",0
-	.byte "576I-200, 4:3",0
-	.byte "576I-200, 16:9",0
-	.byte "480P-240, 4:3",0
-	.byte "480P-240, 16:9",0
-	.byte "480I-240, 4:3",0
-	.byte "480I-240, 16:9",0
-	.byte "60+ fOR fUTURE uSE",0
-	.byte "60+ fOR fUTURE uSE",0
-	.byte "60+ fOR fUTURE uSE",0
-	.byte "60+ fOR fUTURE uSE",0
+	!text "vic uNAVAILABLE",0
+	!text "vga (640X480) 4:3",0
+	!text "480P-60, 4:3",0
+	!text "480P-60, 16:9",0
+	!text "720P-60, 16:9",0
+	!text "1080I-60, 16:9",0
+	!text "480I-60, 2x cLK, 4:3",0
+	!text "480I-60, 2x cLK, 16:9",0
+	!text "240P-60, 2x cLK, 4:3",0
+	!text "240P-60, 2x cLK, 16:9",0
+	!text "480I-60, 4x cLK, 4:3",0
+	!text "480I-60, 4x cLK, 16:9",0
+	!text "240P-60, 8x cLK, 4:3",0
+	!text "240P-60, 8x cLK, 16:9",0
+	!text "480P-60, 2x cLK, 4:3",0
+	!text "480P-60, 2x cLK, 16:9",0
+	!text "1080P-60, 16:9",0
+	!text "576P-50, 4:3",0
+	!text "576P-50, 16:9",0
+	!text "720P-50, 16:9",0
+	!text "1080I-50, 16:9",0
+	!text "576I-50, 2x cLK, 4:3",0
+	!text "576I-50, 2x cLK, 16:9",0
+	!text "288P-50, 2x cLK, 4:3",0
+	!text "288P-50, 2x cLK, 16:9",0
+	!text "576I-50, 4x cLK, 4:3",0
+	!text "576I-50, 4x cLK, 16:9",0
+	!text "288P-50, 8x cLK, 4:3",0
+	!text "288P-50, 8x cLK, 16:9",0
+	!text "576P-50, 2x cLK, 4:3",0
+	!text "576P-50, 2x cLK, 16:9",0
+	!text "1080P-50, 16:9",0
+	!text "1080P-24, 16:9",0
+	!text "1080P-25, 16:9",0
+	!text "1080P-30, 16:9",0
+	!text "480P-60, 4x cLK, 4:3",0
+	!text "480P-60, 4x cLK, 16:9",0
+	!text "576P-50, 4x cLK, 4:3",0
+	!text "576P-50, 4x cLK, 16:9",0
+	!text "1080I-50, aLT bLANKING",0
+	!text "1080I-100, 16:9",0
+	!text "720P-100, 16:9",0
+	!text "576P-100, 4:3",0
+	!text "576P-100, 16:9",0
+	!text "576I-100, 4:3",0
+	!text "576I-100, 16:9",0
+	!text "1080I-120, 16:9",0
+	!text "720P-120, 16:9",0
+	!text "480P-120, 4:3",0
+	!text "480P-120, 16:9",0
+	!text "480P-120, 4:3",0
+	!text "480I-120, 16:9",0
+	!text "576P-200, 4:3",0
+	!text "576P-200, 16:9",0
+	!text "576I-200, 4:3",0
+	!text "576I-200, 16:9",0
+	!text "480P-240, 4:3",0
+	!text "480P-240, 16:9",0
+	!text "480I-240, 4:3",0
+	!text "480I-240, 16:9",0
+	!text "60+ fOR fUTURE uSE",0
+	!text "60+ fOR fUTURE uSE",0
+	!text "60+ fOR fUTURE uSE",0
+	!text "60+ fOR fUTURE uSE",0
 
 
 
-	.scend
-
-	.outfile "hdmistatus.prg"
+	; (scend removed)

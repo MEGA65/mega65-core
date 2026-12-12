@@ -3,8 +3,8 @@
 ; This keeps the programme VERY small.
 ; Uses IPv6 and Neighbor Discovery (ND) advertisement.
 
-      .org $8000
-      .scope
+      * = $8000
+      ; (scope removed)
 
 programentrypoint:
 	sei
@@ -30,10 +30,10 @@ purgequeue:
 	jsr getnextframe
 	lda $d6e1
 	and #$20
-	bne purgequeue	
+	bne purgequeue
 
 	; Map ethernet registers at $6000 - $7FFF
-	
+
 	; Ethernet controller really lives $FFDE000 - $FFDEFFF, so select $FF megabyte section for MAP LO
 	lda #$ff
 	ldx #$0f
@@ -77,7 +77,7 @@ purgequeue:
 	sta linklocaladdress+14
 	lda $d6ee
 	sta linklocaladdress+15
-	
+
 
 
 loop:
@@ -85,8 +85,8 @@ loop:
 	; eth buffer as basepage to save bytes accessing it
 	; IMPORTANT: This means all memory access to base page addresses will actually
 	; target the Ethernet buffer. Reading from it provides rx data (packet data starts
-	; at offset 2 since the first two bytes are the length of the frame). Writing to 
-	; it writes to the TX buffer (which does not have any offset, since it is not 
+	; at offset 2 since the first two bytes are the length of the frame). Writing to
+	; it writes to the TX buffer (which does not have any offset, since it is not
 	; preceded by a length field).
 	lda #$68
 	tab
@@ -104,7 +104,7 @@ waitingforpacket:
 ; show length of ethernet frame
 
 	; Got a packet.
-	; check whether it is an IPv6 packet from a link-local address 
+	; check whether it is an IPv6 packet from a link-local address
 	; if it is ND, we continue, otherwiese we test for UDP at label notnd
 
 	lda $0e			; type IPv6 = 0x86DD
@@ -126,13 +126,13 @@ waitingforpacket:
 	bne nextpacket
 	lda $16			; next header = $3a (ICMPv6)
 	cmp #$3a
-	bne notnd
+	lbne notnd
 	lda $15			; payload length >= 32
 	cmp #$20
-	bmi notnd
+	lbmi notnd
 	lda $38			; ICMPv6 type = 135 (ND solicitation)
 	cmp #$87
-	bne notnd
+	lbne notnd
 
 	; compare last three bytes of dst address with our own link local address
 	ldx #$02
@@ -150,7 +150,7 @@ ndloop0:
 ndloop2:
 	lda $40,x
 	cmp linklocaladdress,x
-	bne notnd
+	lbne notnd
 	dex
 	bpl ndloop2
 
@@ -305,7 +305,7 @@ ndpacketdone:
 
 	; packet should now all be ready - hit TX button
 	lda #$01
-	sta $d6e4	
+	sta $d6e4
 
 	; Fall through to rest of packet parser (even though it won't pass
 	; these tests -- it just saves a few bytes of code).
@@ -316,16 +316,16 @@ notnd:
 	;
 	lda $16
 	cmp #$11
-	bne nextpacket
+	lbne nextpacket
 
 	; UDP port #4510
 	;
 	lda $3a
 	cmp #>4510
-	bne nextpacket
+	lbne nextpacket
 	lda $3b
 	cmp #<4510
-	bne nextpacket
+	lbne nextpacket
 
 	; packet body begins at $6840.
 	; if it begins with $A9 = LDA immediate, then jsr to the packet body.
@@ -334,7 +334,7 @@ notnd:
 	;
 	lda $40
 	cmp #$a9
-	bne loop
+	lbne loop
 
 	; packet does begin with A9, so JSR there
 	; The code in the packet will end with an RTS, bringing us back here,
@@ -360,13 +360,11 @@ getnextframe:
 	rts
 
 linklocaladdress:
-	.byte $fe,$80,$00,$00,$00,$00,$00,$00,$00,$00,$00,$ff,$fe,$00,$00,$00
+	!byte $fe,$80,$00,$00,$00,$00,$00,$00,$00,$00,$00,$ff,$fe,$00,$00,$00
 checksum:
-	.word $0000
+	!word $0000
 
-.require "version.a65"
+!source "src/utilities/version.asm"
 
-	.checkpc $9000
-	.scend
-
-	.outfile "sdcard-files/ETHLOAD.M65"
+	!if * > $9000 { !error "checkpc failed" }
+	; (scend removed)

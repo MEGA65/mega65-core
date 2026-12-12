@@ -1,25 +1,23 @@
 
 	; $D6Fx - mostly audio interfaces
-	.alias audiomix_addr $d6f4
-	.alias audiomix_data $d6f5
-	.alias audioamp_ctl $d6fe
+	audiomix_addr = $d6f4
+	audiomix_data = $d6f5
+	audioamp_ctl = $d6fe
 
 
 ; Include C64 BASIC program load header
 
-         .word $0801
-         .org $0801
+         * = $0801
 
-         .scope
-         .word _next, 10                       ; Next line and current line number
-         .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:   .word 0
+         ; (scope removed)
+         !word @next, 10; Next line and current line number
+         !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:   !word 0
 
-iter1:   .byte 0
+iter1:   !byte 0
 
-         .checkpc 2079
-         .advance 2079
-
+         !if * > 2079 { !error "checkpc failed" }
+         !fill (2079) - *
 	 ; Disable interrupts
 	 sei
 
@@ -52,7 +50,7 @@ waitfortouchtoend:
 	 lda $d610
 	 ora $d611
 	 bne waitfortouchtoend
-	 
+
 entry:
 
          jsr bitmapmode
@@ -144,7 +142,7 @@ wait:	cmp $d012
 	; shift it left a few bits
         lda $d6fc
 	ldy $d6fd
-	sta samplelo	
+	sta samplelo
 	sty samplehi
 
 	asl samplelo
@@ -188,7 +186,7 @@ wait:	cmp $d012
 
 	inx
 	bne nextsample
-	
+
 	jmp loop
 
 plotpixel:
@@ -305,19 +303,19 @@ unplotpixel:
 
 
 
-savea:   .byte $00
-savex:   .byte $00
-savey:   .byte $00
+savea:   !byte $00
+savex:   !byte $00
+savey:   !byte $00
 
 bits:
-         .byte %10000000
-         .byte %01000000
-         .byte %00100000
-         .byte %00010000
-         .byte %00001000
-         .byte %00000100
-         .byte %00000010
-         .byte %00000001
+         !byte %10000000
+         !byte %01000000
+         !byte %00100000
+         !byte %00010000
+         !byte %00001000
+         !byte %00000100
+         !byte %00000010
+         !byte %00000001
 
 
 bitmapmode:
@@ -348,7 +346,7 @@ bitmapmode:
 	 sta $d060
 	 sta $d062
 	 sta $d063
-	 
+
          rts
 
 clearcolour:
@@ -418,44 +416,42 @@ audiomix_setcoefficient:
 
 dmalist:
 		; MEGA65 Enhanced DMA options
-		.byte $0A  ; Request format is F018A
-		.byte $81,$00 ; Destination is in 1st MB
-		.byte $00  ; No more options
+		!byte $0A; Request format is F018A
+		!byte $81,$00; Destination is in 1st MB
+		!byte $00; No more options
 		; copy $0004000-$0007FFF to $FFF8000-$FFFBFFF
 		; F018A DMA list
 		; (MB offsets get set in routine)
-		.byte $03 ; fill + last request in chain
-		.word 8000 ; size of copy is 8000 bytes
-		.byte $00,$00,$00 ; starting at $4000
-		.word $A000 ; destination address is $A000
-		.byte $00   ; of bank $0
-		.word $0000 ; modulo (unused)
+		!byte $03; fill + last request in chain
+		!word 8000; size of copy is 8000 bytes
+		!byte $00,$00,$00; starting at $4000
+		!word $A000; destination address is $A000
+		!byte $00; of bank $0
+		!word $0000; modulo (unused)
 
 
-samplelo:    .byte 0
-samplehi:    .byte 0
+samplelo:    !byte 0
+samplehi:    !byte 0
 
 previoussamples:
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
 previoussamples2:
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
-		.byte "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
+		!text "                                "
 
-			.checkpc $9fff
-	.scend
-
-        .outfile "bin/scope.prg"
+			!if * > $9fff { !error "checkpc failed" }
+	; (scend removed)
 

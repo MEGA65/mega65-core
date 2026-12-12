@@ -7,20 +7,20 @@
 ;  This is really just to reduce the turn-around time of commanding via the serial
 ;  interface all the time
 
-   ; Sector data starts here. 
-   .alias sector_data $0900
+   ; Sector data starts here.
+   sector_data = $0900
 
    ; 32-bit sector number
-   .alias sector_number $0f00
+   sector_number = $0f00
 
    ; Single byte count of sectors
-   .alias sector_count $0f04
+   sector_count = $0f04
 
    ; Handshaking addresses
-   .alias job_done $0f05          ; set non-zero when done. 
-   .alias sectors_written $0f06   ; set to count of sectors successfully written
+   job_done = $0f05; set non-zero when done.
+   sectors_written = $0f06; set to count of sectors successfully written
 
-   .org $0c00
+   * = $0c00
 
 entry:
 
@@ -60,7 +60,7 @@ entry:
 
 	; Actually map the sector buffer
 	lda #$81
-	sta $D680	
+	sta $D680
 
 	; Set first sector address
 	lda sector_number+0
@@ -103,7 +103,7 @@ vloop2:
 	iny
 	bne vloop2
 
-	
+
 	jmp verifyok
 
 vfail:
@@ -160,5 +160,3 @@ verifyok:
 endloop:
 	inc $d020
 	jmp endloop
-
-	.outfile "bin/ftphelper.bin"

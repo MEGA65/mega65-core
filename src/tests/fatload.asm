@@ -1,11 +1,9 @@
-         .org $07ff
+         * = $0801
 
-	 .byte 1,8
-
-         .byte $4c,$16,$08,$00,$97,$32
-         .byte $2c,$30,$3a,$9e,$32,$30
-         .byte $37,$30,$00,$00,$00,$a9
-         .byte $01,$85,$02
+         !byte $4c,$16,$08,$00,$97,$32
+         !byte $2c,$30,$3a,$9e,$32,$30
+         !byte $37,$30,$00,$00,$00,$a9
+         !byte $01,$85,$02
 
 	 ; fast cpu
 	 lda #65
@@ -20,15 +18,15 @@
 	 sei
 
 	 jsr $e544
-	 
+
 		LDA 	#$00			;Hypervisor, who are you?
 		STA 	$D640
-;***	Work around bug in hypervisor traps, where the byte after a trap may or 
-;	may not get executed	 
-		NOP
-		
+;***	Work around bug in hypervisor traps, where the byte after a trap may or
+;	may not get executed
+		CLV
+
 ;***	On a C64, this becomes LAX ($00, X) which shouldn't be a problem
-		LDZ 	#$00			
+		LDZ 	#$00
 		CLI
 
 		CMP 	#$00
@@ -36,18 +34,18 @@
 
 ;	No hypervisor.  Not on a Mega65?
 		LDX 	#39			;Output an error message
-ll15:	 
+ll15:
 		LDA 	noHyperMsg, X
 		JSR 	asciiToCharROM
 		STA 	$05E0, X
 		DEX
 		BPL 	ll15
-ll16:	 
+ll16:
 		JMP 	ll16			;Freeze
 
 
 noHyperMsg:
-	.byte		"No reply from Hypervisor - not a MEGA65?",0
+	!text "No reply from Hypervisor - not a MEGA65?",0
 
 
 onmega65:
@@ -55,14 +53,14 @@ onmega65:
 		; scratch_fileName must be on a page boundary
 		LDY 	#>scratch_fileName
 		STA 	$D640			;Hypervisor set file name
-		NOP
-	
+		CLV
+
 		LDZ 	#$00			;Restore Z page location
 
 		; close all files to work around hyppo file descriptor leak bug
 		lda #$22
 		sta $d640
-		nop
+		clv
 
 		; Now load the file to $0400 over the screen
 		lda #$36
@@ -70,13 +68,13 @@ onmega65:
 		ldy #$04
 		ldz #$00
 		sta $d640
-		nop
+		clv
 		ldz	#$00
 
 
-	*
+.anon_0
 	inc $0427
-	jmp -
+	jmp .anon_0
 
 	cli
 	rts
@@ -121,13 +119,13 @@ atc3:
 ;		AND 	#$1F
 		SEC
 		SBC	#$60
-atc4:		
+atc4:
 		RTS
 
 
 
-	.checkpc $4000
-	.advance $4000
+	!if * > $4000 { !error "checkpc failed" }
+	!fill ($4000) - *
 scratch_fileName:
-	.byte "FOO.TXT",0
+	!text "FOO.TXT",0
 
