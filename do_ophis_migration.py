@@ -38,4 +38,4 @@ for infile in infiles:
     #print(prgfile)
     #subprocess.run(['make', prgfile], check=True)
     #subprocess.run(['make', binfile], check=True)
-    print(f'Ophis source: {infile} Ophis binary: {binfile} Acme source: {outfile} Acme binary: {prgfile}')
+    print(f'* Ophis source: {infile} Ophis binary: {binfile} Acme source: {outfile} Acme binary: {prgfile}')

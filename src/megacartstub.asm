@@ -16,7 +16,7 @@
 	!if * > $50 { !error "checkpc failed" }
 	!fill ($50) - *, $00
 
-	* = $8000
+	!pseudopc $8000 {
 
 	!word c64_cart_reset_entry
 	!word c64_cart_nmi_entry
@@ -55,5 +55,6 @@ not_mega65:
 
 	!if * > $A000 { !error "checkpc failed" }
 	!fill ($A000) - *, $FF
+}
 
 	!to "bin/megacart.crt", plain
