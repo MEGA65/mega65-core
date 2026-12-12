@@ -1,17 +1,17 @@
 
 	; Test correct positioning of the 8 bitplanes
 
-	.alias ptr32 $a5
-	.alias bp32 $a9
+	ptr32 = $a5
+	bp32 = $a9
 
-	.org $07ff
+	* = $07ff
 
-	 .byte 1,8
+	 !byte 1,8
 
-         .byte $4c,$16,$08,$00,$97,$32
-         .byte $2c,$30,$3a,$9e,$32,$30
-         .byte $37,$30,$00,$00,$00,$a9
-         .byte $01,$85,$02
+         !byte $4c,$16,$08,$00,$97,$32
+         !byte $2c,$30,$3a,$9e,$32,$30
+         !byte $37,$30,$00,$00,$00,$a9
+         !byte $01,$85,$02
 
 	 ; Fast CPU
 	 LDA #$47
@@ -133,8 +133,7 @@ messagerenderloop:
 	 ; Now copy 8 bytes
 	 ldy #$00
 charcopyloop:
-	nop
-	lda (ptr32),z
+	lda [ptr32],z
 	sta ($fd),y
 	inz
 	iny
@@ -186,8 +185,7 @@ bitplaneloop:
 
 msgcopyloop:
 	lda rendered_message,y
-	nop
-	sta (bp32),z
+	sta [bp32],z
 	inz
 	iny
 	cpy #64
@@ -206,11 +204,9 @@ digitloop:
 	phz
 	tya
 	taz
-	nop
-	lda (ptr32),z
+	lda [ptr32],z
 	plz
-	nop
-	sta (bp32),z
+	sta [bp32],z
 	iny
 	inz
 	cpz #80
@@ -247,76 +243,76 @@ loop:
 	inc $d020
 	jmp loop
 
-bitplane_message:	.byte 2,9,20,16,12,1,14,5,32,0   ; "BITPLANE " in screen codes
+bitplane_message:	!byte 2,9,20,16,12,1,14,5,32,0; "BITPLANE " in screen codes
 
 rendered_message:
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
-	.byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0
 
 clearplanesdmalist:
 		; MEGA65 Enhanced DMA options
-		.byte $0A  ; Request format is F018A
-		.byte $80,$00 ; Source is $00xxxxx
-		.byte $81,$00 ; Destination is $00xxxxx
-		.byte $00  ; No more options
+		!byte $0A; Request format is F018A
+		!byte $80,$00; Source is $00xxxxx
+		!byte $81,$00; Destination is $00xxxxx
+		!byte $00; No more options
 		; Fill $2000-$9FFF and $12000-$19FFF
 		; F018A DMA list
 		; (MB offsets get set in routine)
-		.byte $07 ; fill + not end of chain
-		.word $8000 ; size of copy is 16KB
-		.word $0000 ; fill value is $00
-		.byte $00   ; of bank $0
-		.word $2000 ; destination address is $8000
-		.byte $00   ; of bank $0
-		.word $0000 ; modulo (unused)
+		!byte $07; fill + not end of chain
+		!word $8000; size of copy is 16KB
+		!word $0000; fill value is $00
+		!byte $00; of bank $0
+		!word $2000; destination address is $8000
+		!byte $00; of bank $0
+		!word $0000; modulo (unused)
 
-		.byte $0A,$00 ; F018A + no more options
+		!byte $0A,$00; F018A + no more options
 		; Fill $2000-$9FFF and $12000-$19FFF
 		; F018A DMA list
 		; (MB offsets get set in routine)
-		.byte $03 ; fill + last request in chain
-		.word $8000 ; size of copy is 16KB
-		.word $0000 ; fill value is $00
-		.byte $00   ; of bank $0
-		.word $2000 ; destination address is $8000
-		.byte $01   ; of bank $1
-		.word $0000 ; modulo (unused)
+		!byte $03; fill + last request in chain
+		!word $8000; size of copy is 16KB
+		!word $0000; fill value is $00
+		!byte $00; of bank $0
+		!word $2000; destination address is $8000
+		!byte $01; of bank $1
+		!word $0000; modulo (unused)
 
 
-	.outfile "tests/bitplanes.prg"
+	!to "tests/bitplanes.prg", plain

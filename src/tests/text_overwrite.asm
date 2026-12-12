@@ -1,18 +1,14 @@
-	.outfile "thumbnail.prg"
+	 * = $0801
 
-	 .word $0801
-	 .org $0801
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2019", $AA, "60",0; POKE 2,0 : SYS 2019+60
+@next:	 !word 0
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2019", $AA, "60",0      ; POKE 2,0 : SYS 2019+60
-_next:	 .word 0
+iter1:	 !byte 0
 
-iter1:	 .byte 0
-
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 	 ; MEGA65 IO
 	 lda #$47
 	 sta $d02f
@@ -78,19 +74,17 @@ iter1:	 .byte 0
 	sta $80F1
 	lda #$90 ; GOTO ($10) + transparent background ($80)
 	ldz #$f0
-	nop
-	sta ($02),z
+	sta [$02],z
 	lda #$00
 	inz
-	nop
-	sta ($02),z
+	sta [$02],z
 	ldz #$00
 
 	;XXX for now there is a bug where the lower 2 bits of this char must be 0, or
 	;else it gets used as the high byte of the position
 	ldx #0
 	ldy #0
-*
+.anon_0
 	lda message,x
 	and #$3f
 	beq loop
@@ -107,18 +101,16 @@ iter1:	 .byte 0
 	taz
 
 	lda #$00
-	nop
-	sta ($02),z
+	sta [$02],z
 	lda colours,x
 	inz
-	nop
-	sta ($02),z
+	sta [$02],z
 	ldz #$00
 	iny
 	iny
 	inx
-	bne -	
-	
+	bne .anon_0
+
 
 loop:
 	lda $d012
@@ -126,15 +118,15 @@ loop:
 	bne loop
 
 	inc $80f0
-	bne +
+	bne .anon_1
 	inc $80f1
 	lda $80f1
 	and #$01
 	sta $80f1
 
-*	lda $d012
+.anon_1	lda $d012
 	cmp #$fc
-	beq -
+	beq .anon_1
 
 	jmp loop
 
@@ -176,25 +168,24 @@ linecopy2:
 
 	ldy #$00
 	lda ($fb),y
-	nop
-	sta ($02),z
+	sta [$02],z
 	iny
 
 	inc $fb
-	bne +
+	bne .anon_2
 	inc $fc
-*
+.anon_2
 	inc $02
-	bne +
+	bne .anon_3
 	inc $03
-*
+.anon_3
 	inc $02
-	bne +
+	bne .anon_4
 	inc $03
-*
+.anon_4
 	dex
 	bne linecopy2
-	
+
 	lda $02
 	clc
 	adc #80
@@ -202,7 +193,7 @@ linecopy2:
 	lda $03
 	adc #0
 	sta $03
-	
+
 
 
 	jmp copyloop2
@@ -215,26 +206,26 @@ donecopy2:
 
 dmalist_colour_clear:
 	; Fill colour RAM with $00s
-	
+
 		; MEGA65 Enhanced DMA options
-		.byte $0A  ; Request format is F018A (instead of F018B)
-		.byte $80,$FF ; Source is $FFxxxxx
-		.byte $81,$FF ; Destination is $FFxxxxx
-		.byte $00  ; No more options
+		!byte $0A; Request format is F018A (instead of F018B)
+		!byte $80,$FF; Source is $FFxxxxx
+		!byte $81,$FF; Destination is $FFxxxxx
+		!byte $00; No more options
 		; F018A DMA list
 		; (MB offsets get set in routine)
-		.byte $03 ; fill + last request in chain
-		.word 4000 ; size of copy is 25*80*2
-		.word $0000 ; fill with $00
-		.byte $08   ; of bank $8
-		.word $0800 ; destination address is $305A
-		.byte $08   ; of bank $8
-		.word $0000 ; modulo (unused)
+		!byte $03; fill + last request in chain
+		!word 4000; size of copy is 25*80*2
+		!word $0000; fill with $00
+		!byte $08; of bank $8
+		!word $0800; destination address is $305A
+		!byte $08; of bank $8
+		!word $0000; modulo (unused)
 
 
 copy_screen_ram:
 	 ; Copy existing screen to $8000
-	 
+
 	 lda #<$0400
 	 sta $fb
 	 lda #>$0400
@@ -260,25 +251,25 @@ linecopy:
 	sta ($fd),y
 
 	inc $fb
-	bne +
+	bne .anon_5
 	inc $fc
-*
+.anon_5
 	inc $fd
-	bne +
+	bne .anon_6
 	inc $fe
-*
+.anon_6
 	inc $fd
-	bne +
+	bne .anon_7
 	inc $fe
-*
+.anon_7
 	dex
 	bne linecopy
-	
+
 	ldy #79
 	lda #$00
-*	sta ($fd),y
+.anon_8	sta ($fd),y
 	dey
-	bpl -
+	bpl .anon_8
 	lda $fd
 	clc
 	adc #80
@@ -286,7 +277,7 @@ linecopy:
 	lda $fe
 	adc #0
 	sta $fe
-	
+
 
 
 	jmp copyloop
@@ -297,7 +288,7 @@ donecopy:
 
 
 
-message: .byte "THIS IS ACTUALLY TEXT                  ",0
-colours: .byte 1,2,3,4,5,7,8,9,10,11,12,13,14,15,1,2,3,4,5,7,8,9,10
+message: !text "THIS IS ACTUALLY TEXT                  ",0
+colours: !byte 1,2,3,4,5,7,8,9,10,11,12,13,14,15,1,2,3,4,5,7,8,9,10
 
-	.scend
+	; (scend removed)

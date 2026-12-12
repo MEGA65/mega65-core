@@ -33,21 +33,6 @@ ifndef DEBUG_HYPPO
 endif
 
 
-ifdef USE_LOCAL_OPHIS
-	# use locally installed binary (requires 'ophis' to be in the $PATH)
-	OPHIS=	ophis
-	OPHISOPT=	-4
-	OPHIS_MON= ophis -c
-	OPHIS_DEPEND=
-else
-	# use the binary built from the submodule
-	OPHIS=	Ophis/bin/ophis
-	OPHISOPT=	-4
-	OPHIS_MON= Ophis/bin/ophis -c
-	OPHIS_DEPEND=$(OPHIS)
-endif
-
-
 ifdef USE_LOCAL_ACME
 	# use locally installed binary (requires 'acme' to be in the $PATH)
 	ACME=	acme
@@ -221,12 +206,14 @@ flasher_files: $(FLASHER_FILES)
 GEN_VERSION= \
 	$(VHDLSRCDIR)/version.vhdl \
 	src/monitor/version.a65 \
+	src/monitor/version.asm \
 	src/version.a65 \
 	src/version.asm \
 	src/version.txt \
 	$(BINDIR)/matrix_banner.txt \
 	$(UTILDIR)/version.s \
 	$(UTILDIR)/version.a65 \
+	$(UTILDIR)/version.asm \
 	$(UTILDIR)/version.h
 
 $(GEN_VERSION):	.git/HEAD ./src/version.sh $(ASSETS)/matrix_banner.txt $(TOOLDIR)/format_banner
@@ -259,11 +246,6 @@ cc65/bin/cc65: cc65/bin/cc65
 	$(call mbuild_header,$@)
 	$(SUBMODULEUPDATE)
 	( cd cc65 && make -j 8 )
-
-
-Ophis/bin/ophis:
-	$(SUBMODULEUPDATE)
-# nothing to do, Ophis submodule has the executable pre-built at Ophis/bin/ophis
 
 
 src/tools/acme/src/acme: FORCE
@@ -769,7 +751,7 @@ pdmsimulate: $(GHDL_DEPEND) $(VHDLSRCDIR)/test_pdm.vhdl $(VHDLSRCDIR)/pdm_to_pcm
 	$(GHDL) -m test_pdm
 	( ./test_pdm || $(GHDL) -r test_pdm )
 
-hyperramsimulate: $(GHDL_DEPEND) $(VHDLSRCDIR)/test_hyperram.vhdl $(VHDLSRCDIR)/hyperram.vhdl $(VHDLSRCDIR)/debugtools.vhdl $(VHDLSRCDIR)/fakehyperram.vhdl $(VHDLSRCDIR)/slow_devices.vhdl $(VHDLSRCDIR)/cputypes.vhdl $(VHDLSRCDIR)/expansion_port_controller.vhdl 
+hyperramsimulate: $(GHDL_DEPEND) $(VHDLSRCDIR)/test_hyperram.vhdl $(VHDLSRCDIR)/hyperram.vhdl $(VHDLSRCDIR)/debugtools.vhdl $(VHDLSRCDIR)/fakehyperram.vhdl $(VHDLSRCDIR)/slow_devices.vhdl $(VHDLSRCDIR)/cputypes.vhdl $(VHDLSRCDIR)/expansion_port_controller.vhdl
 	$(info =============================================================)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
 	$(GHDL) -i $(VHDLSRCDIR)/test_hyperram.vhdl $(VHDLSRCDIR)/hyperram.vhdl $(VHDLSRCDIR)/debugtools.vhdl $(VHDLSRCDIR)/fakehyperram.vhdl $(VHDLSRCDIR)/slow_devices.vhdl $(VHDLSRCDIR)/cputypes.vhdl $(VHDLSRCDIR)/expansion_port_controller.vhdl
@@ -835,7 +817,7 @@ fpacksimulate: $(GHDL_DEPEND) $(VHDLSRCDIR)/test_framepacker.vhdl $(VHDLSRCDIR)/
 	$(GHDL) -m test_framepacker
 	( ./test_framepacker || $(GHDL) -r test_framepacker )
 
-HWSC_FILES=	$(VHDLSRCDIR)/test_sc.vhdl $(VHDLSRCDIR)/sc_cell_calc.vhdl 
+HWSC_FILES=	$(VHDLSRCDIR)/test_sc.vhdl $(VHDLSRCDIR)/sc_cell_calc.vhdl
 scsimulate: $(GHDL_DEPEND) $(HWSC_FILES)
 	$(call mbuild_header,$@)
 	$(GHDL) -i $(HWSC_FILES)
@@ -947,14 +929,14 @@ $(SDCARD_DIR)/MEGA65.D81:	$(UTILITIES) $(CBMCONVERT)
 
 
 # ============================ done moved, print-warn, clean-target
-# ophis converts the *.a65 file (assembly text) to *.prg (assembly bytes)
-%.prg:	%.a65 $(OPHIS_DEPEND)
+# Acme converts the *.a65 file (assembly text) to *.prg (assembly bytes)
+%.prg:	%.asm $(ACME_DEPEND)
 	$(call mbuild_header,$@)
-	$(OPHIS) $(OPHISOPT) $< -l $*.list -m $*.map -o $*.prg
+	$(ACME) --cpu m65 -l $*.list -r $*.rpt -o $*.prg -f cbm $<
 
-%.bin:	%.a65 $(OPHIS_DEPEND)
+%.bin:	%.a65 $(ACME_DEPEND)
 	$(call mbuild_header,$@)
-	$(OPHIS) $(OPHISOPT) $< -l $*.list -m $*.map -o $*.prg
+	$(ACME) --cpu m65 -l $*.list -r $*.rpt -o $*.prg -f plain $<
 
 %.o:	%.s $(CC65_DEPEND)
 	$(call mbuild_header,$@)
@@ -970,7 +952,7 @@ $(TESTDIR)/vicii.prg:       $(TESTDIR)/vicii.c $(TESTDIR)/vicii_asm.s $(CC65_DEP
 
 $(TESTDIR)/pulseoxy.prg:       $(TESTDIR)/pulseoxy.c $(CC65_DEPEND)
 	$(call mbuild_header,$@)
-	$(CL65) -O -o $*.prg --mapfile $*.map $< 
+	$(CL65) -O -o $*.prg --mapfile $*.map $<
 
 $(TESTDIR)/unicorns.prg:       $(TESTDIR)/unicorns.c $(CC65_DEPEND)
 	$(call mbuild_header,$@)
@@ -978,7 +960,7 @@ $(TESTDIR)/unicorns.prg:       $(TESTDIR)/unicorns.c $(CC65_DEPEND)
 
 $(TESTDIR)/eth_mdio.prg:       $(TESTDIR)/eth_mdio.c $(CC65_DEPEND)
 	$(call mbuild_header,$@)
-	$(CL65) -O -o $*.prg --mapfile $*.map $< 
+	$(CL65) -O -o $*.prg --mapfile $*.map $<
 
 $(TESTDIR)/instructiontiming.prg:       $(TESTDIR)/instructiontiming.c $(TESTDIR)/instructiontiming_asm.s $(CC65_DEPEND)
 	$(call mbuild_header,$@)
@@ -1186,9 +1168,9 @@ $(UTILDIR)/diskmenu.prg:       $(UTILDIR)/diskmenuprg.o $(CC65_DEPEND)
 $(SRCDIR)/mega65-fdisk/m65fdisk.prg: FORCE $(MEGA65LIBCLIB)
 	make -C $(SRCDIR)/mega65-fdisk/ USE_LOCAL_CC65=$(USE_LOCAL_CC65) m65fdisk.prg
 
-$(BINDIR)/border.prg: 	$(SRCDIR)/border.a65 $(OPHIS_DEPEND)
+$(BINDIR)/border.prg: 	$(SRCDIR)/border.asm $(ACME_DEPEND)
 	$(call mbuild_header,$@)
-	$(OPHIS) $(OPHISOPT) $< -l $(BINDIR)/border.list -m $*.map -o $(BINDIR)/border.prg
+	$(ACME) --cpu m65 -l $(BINDIR)/border.list -r $(BINDIR)/border.rpt $(SRCDIR)/border.asm
 
 # ============================ done moved, print-warn, clean-target
 $(BINDIR)/HICKUP.M65: $(ACME_DEPEND) $(wildcard $(SRCDIR)/hyppo/*.asm) $(SRCDIR)/version.asm
@@ -1202,17 +1184,17 @@ $(UTILDIR)/cpusim.prg:	$(ACME_DEPEND) $(UTILDIR)/cpusim.asm
 
 
 $(SRCDIR)/monitor/monitor_dis.a65: $(SRCDIR)/monitor/gen_dis
-	$(SRCDIR)/monitor/gen_dis >$(SRCDIR)/monitor/monitor_dis.a65
+	$(SRCDIR)/monitor/gen_dis >$(SRCDIR)/monitor/monitor_dis.asm
 
-$(BINDIR)/monitor.m65:	$(OPHIS_DEPEND) $(SRCDIR)/monitor/monitor.a65 $(SRCDIR)/monitor/monitor_dis.a65 $(SRCDIR)/monitor/version.a65
+$(BINDIR)/monitor.m65:	$(ACME_DEPEND) $(SRCDIR)/monitor/monitor.asm $(SRCDIR)/monitor/monitor_dis.asm $(SRCDIR)/monitor/version.asm
 	$(info =============================================================)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
-	$(OPHIS_MON) -l $(SRCDIR)/monitor/monitor.list -m $(SRCDIR)/monitor/monitor.map -o $(BINDIR)/monitor.m65 $(SRCDIR)/monitor/monitor.a65
+	$(ACME) --cpu m65 -l $(SRCDIR)/monitor/monitor.list -r $(SRCDIR)/monitor/monitor.rpt -o $(BINDIR)/monitor.m65 -f plain $(SRCDIR)/monitor/monitor.asm
 
-$(SDCARD_DIR)/ETHLOAD.M65:	$(OPHIS_DEPEND) $(UTILDIR)/etherload.a65 $(UTILDIR)/version.a65
+$(SDCARD_DIR)/ETHLOAD.M65:	$(ACME_DEPEND) $(UTILDIR)/etherload.asm $(UTILDIR)/version.asm
 	$(info =============================================================)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
-	$(OPHIS) $(OPHISOPT) -l $(UTILDIR)/etherload.list -m $(UTILDIR)/etherload.map -o $(SDCARD_DIR)/ETHLOAD.M65 $(UTILDIR)/etherload.a65
+	$(ACME) --cpu m65 -l $(UTILDIR)/etherload.list -r $(UTILDIR)/etherload.rpt -o $(SDCARD_DIR)/ETHLOAD.M65 -f plain $(UTILDIR)/etherload.asm
 
 # ============================ done moved, print-warn, clean-target
 $(UTILDIR)/diskmenuc000.o:     $(UTILDIR)/diskmenuc000.a65 $(UTILDIR)/diskmenu.a65 $(UTILDIR)/diskmenu_sort.a65 $(CC65_DEPEND)
@@ -1225,10 +1207,10 @@ $(BINDIR)/diskmenu_c000.bin:   $(UTILDIR)/diskmenuc000.o $(CC65_DEPEND)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
 	$(LD65) $< --mapfile $*.map -o $*.bin
 
-$(BINDIR)/etherload.prg:	$(UTILDIR)/etherload.a65 $(OPHIS_DEPEND)
+$(BINDIR)/etherload.prg:	$(UTILDIR)/etherload.asm $(ACME_DEPEND)
 	$(info =============================================================)
 	$(info ~~~~~~~~~~~~~~~~> Making: $@)
-	$(OPHIS) $(OPHISOPT) $< -l $*.list -m $*.map -o $*.prg
+	$(ACME) --cpu m65 -l $(UTILDIR)/etherload.list -r $(UTILDIR)/etherload.rpt -o $(BINDIR)/etherload.prg -f plain $(UTILDIR)/etherload.asm
 
 
 # ============================ done moved, print-warn, clean-target
@@ -1379,9 +1361,10 @@ hyppotest:	$(TOOLDIR)/hyppotest $(BINDIR)/HICKUP.M65 src/hyppo/HICKUP.sym src/hy
 $(TOOLDIR)/monitor_load:	$(TOOLDIR)/monitor_load.c $(TOOLDIR)/fpgajtag/*.c $(TOOLDIR)/fpgajtag/*.h Makefile
 	$(CC) $(COPT) -g -Wall -I/usr/include/libusb-1.0 -I/opt/local/include/libusb-1.0 -I/usr/local//Cellar/libusb/1.0.18/include/libusb-1.0/ -o $(TOOLDIR)/monitor_load $(TOOLDIR)/monitor_load.c $(TOOLDIR)/fpgajtag/fpgajtag.c $(TOOLDIR)/fpgajtag/util.c $(TOOLDIR)/fpgajtag/process.c -lusb-1.0 -lz -lpthread
 
-$(BINDIR)/ftphelper.bin:	$(OPHIS_DEPEND) src/ftphelper.a65
+$(BINDIR)/ftphelper.bin:	$(ACME_DEPEND) src/ftphelper.asm
 	$(call mbuild_header,$@)
-	$(OPHIS) $(OPHISOPT) src/ftphelper.a65
+	$(ACME) --cpu m65 -l src/ftphelper.list -r src/ftphelper.rpt -o $(BINDIR)/ftphelper.bin -f plain src/ftphelper.asm
+
 
 $(TOOLDIR)/ftphelper.c:	$(BINDIR)/ftphelper.bin $(TOOLDIR)/bin2c
 	$(TOOLDIR)/bin2c $(BINDIR)/ftphelper.bin helperroutine $(TOOLDIR)/ftphelper.c

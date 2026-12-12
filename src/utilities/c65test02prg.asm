@@ -1,31 +1,27 @@
-	.outfile "utilities/c65test02prg.prg"
+	* = $2000
 
-	.word	$2000
-	.org	$2000
-
-	.scope
+	; (scope removed)
 
 ;	.word _next, 10			; Next line and current line number
 
 ;	.byte $97			; POKE 2,0
 ;	.byte "2,0:"
 
-	.byte $00,$0b		; line number "10"
-	.byte $20,$0a,$00	; unsure
-	.byte $8f		; REM
-	.byte " C65"		; rem comment
+	!byte $00,$0b; line number "10"
+	!byte $20,$0a,$00; unsure
+	!byte $8f; REM
+	!text " C65"; rem comment
 
-	.byte $00,$19,$20,$14,$00
+	!byte $00,$19,$20,$14,$00
 
-	.byte $9e, " 8192", $aa, "32"	; SYS 8192+32
+	!text $9e, " 8192", $aa, "32"; SYS 8192+32
 
-	.byte 0,0,0			; end of BASIC
+	!byte 0,0,0; end of BASIC
 
-_next:	.word 0
+@next:	!word 0
 
-	.checkpc $2020
-	.advance $2020
-
+	!if * > $2020 { !error "checkpc failed" }
+	!fill ($2020) - *
 
 			; unsure
 	lda #$47
@@ -39,7 +35,7 @@ _next:	.word 0
 	ldy #$00
 	ldz #$00
 	map
-	nop
+	eom
 
 			; memory mapping i think
 	lda #$80
@@ -47,11 +43,11 @@ _next:	.word 0
 	ldy #$00
 	ldz #$00
 	map
-	nop
+	eom
 
 	inc $d020
 
 	brk		; to return back to basic (not RTS)
 
-	.scend
+	; (scend removed)
 

@@ -1,18 +1,14 @@
-	.outfile "thumbnail.prg"
+	 * = $0801
 
-	 .word $0801
-	 .org $0801
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:	 !word 0
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
+iter1:	 !byte 0
 
-iter1:	 .byte 0
-
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 	 ; MEGA65 IO
 	 lda #$47
 	 sta $d02f
@@ -42,7 +38,7 @@ l7:	 sta $2d00,y
 	 inc $d020
 
 	 ; initial raster interrupt to toggle normal/full-colour mode
-	 
+
 	 lda #$08
 	 sta $d012
 	 lda #$1b
@@ -66,8 +62,8 @@ irq_a0:
 
 	 ; wait a bit to clear raster line
 	 ldx #$00
-l5:	 nop
-	 nop	 
+l5:	 clv
+	 clv
 	 dex
 	 bne l5
 
@@ -94,12 +90,12 @@ irq_00:
  	 dec $d020
 
 	 ldx #0
-*	 lda $d640,x
+.anon_0	 lda $d640,x
 	 sta $0400,x
 	 inx
 	 cpx #5
-	 bne -
-	 
+	 bne .anon_0
+
 
 	 ; disable full-colour mode
 	 lda #$00
@@ -163,7 +159,7 @@ tw3:    ; see if we need to retreat write address by (10*(64*7)-8) = 4472
 	sta tw+1
 	lda tw+2
 	sbc #>4472
-	sta tw+2	
+	sta tw+2
 tw4:
 	dec count
 	bne twloop
@@ -179,9 +175,9 @@ tw4:
 	 ; do keyboard input
 	 dec $d019
 	 jmp $ea31
-	 
+
 	 ; number of bytes to copy from thumbnail
-count:	 .byte $00,$00
+count:	 !byte $00,$00
 
 redraw_fullcolour_area:
 	 ; arrange tiles in lower part of the screen to display the thumbnail.
@@ -202,7 +198,7 @@ l3:	 sta $3fc0,y
 	 bpl l3
 
 	 ; now draw the 80x50 space for the thumbnail.
-	 ; this will be 10x7 glyphs, numbered sequentially vertically, 
+	 ; this will be 10x7 glyphs, numbered sequentially vertically,
 	 ; not horizontally.
 	 lda #<$06ee
 	 sta l4+1
@@ -237,7 +233,7 @@ l4:	 sta $06ee,x
 
 set_palette:
 	; generate colour cube
-	ldy #$10	
+	ldy #$10
 pl:	tya
 	lsr
 	lsr
@@ -266,7 +262,7 @@ pl1:	tya
 	iny
 	bne pl1
 	; now patch values for VIC-II colours so that there is no colour drift
-	; 
+	;
 	; blue
 	lda #$06
 	sta colour_table+$03
@@ -277,6 +273,5 @@ pl1:	tya
 	rts
 
 colour_table:
-	.advance colour_table+$100
-
-	.scend
+	!fill (colour_table+$100) - *
+	; (scend removed)

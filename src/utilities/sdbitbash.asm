@@ -2,21 +2,19 @@
 
 ; Include C64 BASIC program load header
 
-	 .word $0801
-	 .org $0801
+	 * = $0801
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:	 !word 0
 
-iter1:	 .byte 0
+iter1:	 !byte 0
 
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 programentrypoint:
-	
+
 	; Enable MEGA65 io
 	lda #$47
 	sta $d02f
@@ -61,7 +59,7 @@ mainloop:
 	bne @bitloop
 
 	jsr $ffe4
-	
+
 	cmp #$31
 	bne @not1
 	lda $d60d
@@ -86,6 +84,4 @@ mainloop:
  	jmp mainloop
 
 
-	.scend
-
-	.outfile "utilities/sdbitbash.prg"
+	; (scend removed)

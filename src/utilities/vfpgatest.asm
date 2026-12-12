@@ -2,26 +2,24 @@
 
 ; Include C64 BASIC program load header
 
-	 .word $0801
-	 .org $0801
+	 * = $0801
 
-	.alias bitstream_length bitstream_end-bitstream_start
+	bitstream_length = bitstream_end-bitstream_start
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:	 !word 0
 
-iter1:	 .byte 0
+iter1:	 !byte 0
 
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 programentrypoint:
 
 	; disable interrupts so we can single-step more easily
 	sei
-	
+
 	; Enable MEGA65 io
 	lda #$47
 	sta $d02f
@@ -44,109 +42,98 @@ programentrypoint:
 	lda #>$F000
 	sta $a6
 	lda #<$0FFD
-	sta $a7 
+	sta $a7
 	lda #>$0FFD
 	sta $a8
 
 	; Display VFPGA parameters
 	jsr print_string_inline
-	.byte "                 vfpga WIDTH: ",0
+	!text "                 vfpga WIDTH: ",0
 	ldz #$00
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	tax
 	lda #$00
 	ldz #$00
 	jsr $bdcd
 
 	jsr print_string_inline
-	.byte 13,"                vfpga HEIGHT: ",0
+	!text 13,"                vfpga HEIGHT: ",0
 	ldz #$01
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	tax
 	lda #$00
 	ldz #$00
 	jsr $bdcd
 
 	jsr print_string_inline
-	.byte 13,"      lOGIC WIRE CARDINALITY: ",0
+	!text 13,"      lOGIC WIRE CARDINALITY: ",0
 	ldz #$02
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	tax
 	lda #$00
 	ldz #$00
 	jsr $bdcd
 
 	jsr print_string_inline
-	.byte 13,"                lutS PER clb: ",0
+	!text 13,"                lutS PER clb: ",0
 	ldz #$03
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	tax
 	lda #$00
 	ldz #$00
 	jsr $bdcd
 
 	jsr print_string_inline
-	.byte 13,"              iNPUTS PER clb: ",0
+	!text 13,"              iNPUTS PER clb: ",0
 	ldz #$04
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	tax
 	lda #$00
 	ldz #$00
 	jsr $bdcd
 
 	jsr print_string_inline
-	.byte 13,"              iNPUTS PER lut: ",0
+	!text 13,"              iNPUTS PER lut: ",0
 	ldz #$05
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	tax
 	lda #$00
 	ldz #$00
 	jsr $bdcd
 
 	jsr print_string_inline
-	.byte 13,"           nUMBER OF io PINS: ",0
+	!text 13,"           nUMBER OF io PINS: ",0
 	ldz #$06
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	tax
 	lda #$00
 	ldz #$00
 	jsr $bdcd
 
 	jsr print_string_inline
-	.byte 13,"     cONFIG BITSTREAM LENGTH: ",0
+	!text 13,"     cONFIG BITSTREAM LENGTH: ",0
 	ldz #$07
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	tax
 	inz
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	ldz #$00
 	jsr $bdcd
 
 	jsr print_string_inline
-	.byte 13,"   sNAPSHOT BITSTREAM LENGTH: ",0
+	!text 13,"   sNAPSHOT BITSTREAM LENGTH: ",0
 	ldz #$09
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	tax
 	inz
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	ldz #$00
 	jsr $bdcd
 
 
 	; Display length of embedded bitstream
 	jsr print_string_inline
-	.byte 13,13,5,"lENGTH OF SUPPLIED BITSTREAM: ",0
+	!text 13,13,5,"lENGTH OF SUPPLIED BITSTREAM: ",0
 	lda #>bitstream_length
 	ldx #<bitstream_length
 	jsr $bdcd
@@ -162,18 +149,15 @@ programentrypoint:
 done:
 	; show clock count down
 	ldz #$12
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	sta $0400
 	inz
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	sta $0401
 	inz
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	sta $0402
-	
+
 	jsr show_vfpga_io
 	jmp done
 
@@ -182,47 +166,39 @@ start_vfpga:
 	; Clear VFPGA reset, enable app clock
 	lda #$12
 	ldz #$0b
-	nop
-	sta ($a5),z
+	sta [$a5],z
 	lda #$02
-	nop
-	sta ($a5),z
+	sta [$a5],z
 
 	; Set clock dividor to something non-zero, or clock won't go
 	lda #<13
 	ldz #$10
-	nop
-	sta ($a5),z
+	sta [$a5],z
 	lda #>13
 	ldz #$11
-	nop
-	sta ($a5),z
+	sta [$a5],z
 
 	; Set a large number of remaining cycles for debugging, but NOT $FFFFFF or clock won't go
 	lda #$FE
 	ldz #$12
-	nop
-	sta ($a5),z
+	sta [$a5],z
 	lda #$FF
 	ldz #$13
-	nop
-	sta ($a5),z
+	sta [$a5],z
 	ldz #$14
-	nop
-	sta ($a5),z
+	sta [$a5],z
 
 show_vfpga_io:
 
 	; first VFPGA register we want to read, i.e., $FFDF000+$20
 	ldz #$20
 	; setup pointer to area on screen
-	lda #<[$0400+13*40]
+	lda #<($0400+13*40)
 	sta $fd
-	lda #>[$0400+13*40]
+	lda #>($0400+13*40)
 	sta $fd+1
 @shownextreg:
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	pha
 	lsr
 	lsr
@@ -262,7 +238,7 @@ show_vfpga_io:
 	sta $fe
 
 	ldz #$30
-	
+
 @noskip:
 	cpz #$37
 	bne @shownextreg
@@ -270,19 +246,17 @@ show_vfpga_io:
 	ldz #$00
 	rts
 
-hexdigit: .byte $30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$01,$2,$3,$4,$5,$6
+hexdigit: !byte $30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$01,$2,$3,$4,$5,$6
 
 
 read_bitstream:
 	; Work out how many bytes to go
 
 	ldz #$07
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	sta bytes_remaining+0
 	inz
-	nop
-	lda ($a5),z
+	lda [$a5],z
 	sta bytes_remaining+1
 	ldz #$00
 
@@ -313,8 +287,7 @@ read_bitstream:
 
 	; read it from $FFDF015
 	ldz #$15
-	nop
-	lda ($a5),z
+	lda [$a5],z
 
 	; store in memory
 	ldz #$00
@@ -343,9 +316,9 @@ read_bitstream:
 
 load_bitstream:
 	; Work out how many bytes to go
-	lda #<[bitstream_length-1]
+	lda #<(bitstream_length-1)
 	sta bytes_remaining+0
-	lda #>[bitstream_length-1]
+	lda #>(bitstream_length-1)
 	sta bytes_remaining+1
 
 	; Get pointer to read from
@@ -362,8 +335,7 @@ load_bitstream:
 
 	; Write it to $FFDF015
 	ldz #$15
-	nop
-	sta ($a5),z
+	sta [$a5],z
 
 	; Advance to next byte of bitstream
 	lda $fd
@@ -385,7 +357,7 @@ load_bitstream:
 
 	rts
 
-bytes_remaining:	.byte 0,0
+bytes_remaining:	!byte 0,0
 
 print_string_inline:
 	; Pull return address from stack,
@@ -410,14 +382,12 @@ print_string_inline:
 	lda $fd
 	pha
 	rts
-	
 
-	.byte "BITSTREAM BEGINS<<<"
+
+	!text "BITSTREAM BEGINS<<<"
 bitstream_start:
-	.incbin "../../assets/vfpga-bitstream.bin"
+	!binary "assets/vfpga-bitstream.bin"
 bitstream_end:
-	.byte ">>>BITSTREAM ENDS"
+	!text ">>>BITSTREAM ENDS"
 
-	.scend
-
-	.outfile "vfpgatest.prg"
+	; (scend removed)

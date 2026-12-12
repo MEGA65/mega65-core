@@ -2,36 +2,34 @@
 
 ; Include C64 BASIC program load header
 
-	 .word $0801
-	 .org $0801
+	 * = $0801
 
 	; $D60E bit 7 = DDR SDA
 	; $D60E bit 6 = DDR SCL
 	; $D60D bit 7 = SDA
 	; $D60D bit 6 = SCL
-	 .alias data_bit  64
-	 .alias clock_bit 128
+	 data_bit = 64
+	 clock_bit = 128
 
-	 .alias addr_7511 $7A
+	 addr_7511 = $7A
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
+	 ; (scope removed)
+	 !word _next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+_next:	 !word 0
 
-iter1:	 .byte 0
+iter1:	 !byte 0
 
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 programentrypoint:
 
 	lda #0
 	sta $d020
-	
+
 	; disable interrupts so we can single-step more easily
 	sei
-	
+
 	; Enable MEGA65 io
 	lda #$47
 	sta $d02f
@@ -48,9 +46,9 @@ programentrypoint:
 	lda #$0e
 	jsr $ffd2
 
-	jmp @main_loop
+	jmp _main_loop
 
-@setup7511:
+_setup7511:
 
 
 	jsr i2cstop
@@ -70,7 +68,7 @@ programentrypoint:
 ;
 ;	; Set HDMI Source Product Description string to "M.E.G.A. 65 Computer"
 ;	ldy #$00
-;@spd_next_char:
+;_spd_next_char:
 ;	lda spd_string,y
 ;	tax
 ;	phy
@@ -79,14 +77,14 @@ programentrypoint:
 ;	ply
 ;	iny
 ;	cpy #$20
-;	bne @spd_next_char
+;	bne _spd_next_char
 ;
 	; Initialise various registers according to the documentation.
 	ldx #$00
-@setup_next_reg:
+_setup_next_reg:
 	lda hdmi_register_setup_table,x
 	cmp #$FF
-	beq  @done_setup_regs
+	beq  _done_setup_regs
 	tay
 	inx
 	lda hdmi_register_setup_table,x
@@ -96,9 +94,9 @@ programentrypoint:
 	lda #addr_7511
 	jsr writeregister
 	plx
-	jmp @setup_next_reg
+	jmp _setup_next_reg
 
-@done_setup_regs:
+_done_setup_regs:
 
 	; Now make the packet mem etc visible to HDMI side, so we can get
 	; HDMI target name showing on HDMI receiver
@@ -130,41 +128,41 @@ programentrypoint:
 	ldy #$3c
 	ldx #$02
 	jsr writeregister
-	
+
 	lda #addr_7511
 	ldy #$3d
-	ldx #$02          
+	ldx #$02
 	jsr writeregister
 
 
-@main_loop:
+_main_loop:
 
 	; Re-initialise if SPACE pressed
 	jsr $ffe4
 	cmp #$20
-	beq @setup7511
+	beq _setup7511
 	cmp #$4d
-	bne @notmute
+	bne _notmute
 
 	; enable colour space conversion
 	lda #addr_7511
 	ldy #$18
 	ldx #$80
 	jsr writeregister
-	jmp @main_loop
+	jmp _main_loop
 
-@notmute:
+_notmute:
 	cmp #$4e
-	bne @notunmute
+	bne _notunmute
 
 	; disable colour space conversion
 	lda #addr_7511
 	ldy #$18
 	ldx #$00
 	jsr writeregister
-	jmp @main_loop
+	jmp _main_loop
 
-@notunmute:
+_notunmute:
 
 	lda #$13
 	jsr $ffd2
@@ -192,14 +190,14 @@ endloop:
 ;	cmp #$20
 ;	bne endloop
 
-	jmp @main_loop
+	jmp _main_loop
 
 
 dump_main_regs:
 	lda #$00
 	sta regnum
 
-@nextaddr:
+_nextaddr:
 
 	; Read out registers of device $70 = packet memory map
 	; $7A = normal registers (change by setting normal register $45)
@@ -210,10 +208,10 @@ dump_main_regs:
 	pha
 	lda regnum
 	and #$03
-	bne @noprintspace
+	bne _noprintspace
 	lda #$20
 	jsr $ffd2
-@noprintspace:
+_noprintspace:
 
 	; erase previous value on screen
 	lda #$20
@@ -234,21 +232,21 @@ dump_main_regs:
 	lda regnum
 	and #$0f
 	cmp #$0f
-	bne @noprintnewline
+	bne _noprintnewline
 	lda #$0d
 	jsr $ffd2
-@noprintnewline:
+_noprintnewline:
 
 	lda txackresult
 	cmp #$70
-	beq @readok
+	beq _readok
 
 	; indicate error reading I2C bus?
 
-@readok:
+_readok:
 	inc regnum
 	lda regnum
-	bne @nextaddr
+	bne _nextaddr
 
 	rts
 
@@ -256,7 +254,7 @@ dump_packet_mem:
 	lda #$00
 	sta regnum
 
-@nextaddr2:
+_nextaddr2:
 
 	; Read out registers of device $70 = packet memory map
 	; $7A = normal registers (change by setting normal register $45)
@@ -267,10 +265,10 @@ dump_packet_mem:
 	pha
 	lda regnum
 	and #$03
-	bne @noprintspace2
+	bne _noprintspace2
 	lda #$20
 	jsr $ffd2
-@noprintspace2:
+_noprintspace2:
 
 	; erase previous value on screen
 	lda #$20
@@ -291,22 +289,22 @@ dump_packet_mem:
 	lda regnum
 	and #$0f
 	cmp #$0f
-	bne @noprintnewline2
+	bne _noprintnewline2
 	lda #$0d
 	jsr $ffd2
-@noprintnewline2:
+_noprintnewline2:
 
 	lda txackresult
 	cmp #$70
-	beq @readok2
+	beq _readok2
 
 	; indicate error reading I2C bus?
 
-@readok2:
+_readok2:
 	inc regnum
 	lda regnum
 	cmp #$40
-	bne @nextaddr2
+	bne _nextaddr2
 
 	rts
 
@@ -315,7 +313,7 @@ dump_edid:
 	lda #$00
 	sta regnum
 
-@nextaddr3:
+_nextaddr3:
 
 	; Read out registers of device $70 = packet memory map
 	; $7A = normal registers (change by setting normal register $45)
@@ -326,10 +324,10 @@ dump_edid:
 	pha
 	lda regnum
 	and #$03
-	bne @noprintspace3
+	bne _noprintspace3
 	lda #$20
 	jsr $ffd2
-@noprintspace3:
+_noprintspace3:
 
 	; erase previous value on screen
 	lda #$20
@@ -350,22 +348,22 @@ dump_edid:
 	lda regnum
 	and #$0f
 	cmp #$0f
-	bne @noprintnewline3
+	bne _noprintnewline3
 	lda #$0d
 	jsr $ffd2
-@noprintnewline3:
+_noprintnewline3:
 
 	lda txackresult
 	cmp #$70
-	beq @readok3
+	beq _readok3
 
 	; indicate error reading I2C bus?
 
-@readok3:
+_readok3:
 	inc regnum
 	lda regnum
 	cmp #$20
-	bne @nextaddr3
+	bne _nextaddr3
 
 	rts
 
@@ -384,57 +382,57 @@ hexout:
 	rts
 hexdigitout:
 	cmp #$a
-	bcs @atof
+	bcs _atof
 	ora #$30
 	jmp $ffd2
-@atof:
+_atof:
 	sec
 	sbc #9
 	ora #$40
 	jmp $ffd2
 
-regnum: .byte 0
+regnum: !byte 0
 
 spd_string:
 	; See: https://ez.analog.com/video/f/q-a/9162/adv7511-source-product-description-infoframe-spd
-	.byte $83 ; Type 3
-	.byte $01 ; No idea why this value here
-	.byte 25  ; Length of frame???
-	.byte "@M.E.G.A.",0
-	.byte 0
-	.byte "MEGA65 Computer",0
-	.byte 0,0,0,0,0,0,0,0,0,0,0 ; Make sure we have at least 32 bytes, the 32nd of which must be $00
+	!byte $83; Type 3
+	!byte $01; No idea why this value here
+	!byte 25; Length of frame???
+	!text "@M.E.G.A.",0
+	!byte 0
+	!text "MEGA65 Computer",0
+	!byte 0,0,0,0,0,0,0,0,0,0,0; Make sure we have at least 32 bytes, the 32nd of which must be $00
 
 hdmi_register_setup_table:
 	; Table of registers and values to setup
 	; Taken from Section 3 - Quick Setup Guide for the 7511 HDMI transceiver
-	; https://www.analog.com/media/en/technical-documentation/user-guides/ADV7511_Programming_Guide.pdf	
+	; https://www.analog.com/media/en/technical-documentation/user-guides/ADV7511_Programming_Guide.pdf
         ; See also: http://dtsheet.com/doc/2013050/hdmi-enabled-designs-using-the-adv7511-pdf
 
 	; Power up the TX
-	.byte $41,$10 ; power up (section 4.8)
+	!byte $41,$10; power up (section 4.8)
 
 	; Fixed register that must be set on power up
-	.byte $98,$03 ; (section 4.2.9)
-	.byte $9A,$E0 ; (section 4.2.9)
-	.byte $9c,$30 ; (section 4.2.9)
-	.byte $9d,$61 ; (section 4.2.9) (but what about bits 2 - 7 ?)
-	.byte $A2,$A4 ; (section 4.2.9)
-	.byte $A3,$A4 ; (section 4.2.9)
-	.byte $E0,$D0 ; (section 4.2.9)
-	.byte $F9,$00 ; (section 4.2.9)
+	!byte $98,$03; (section 4.2.9)
+	!byte $9A,$E0; (section 4.2.9)
+	!byte $9c,$30; (section 4.2.9)
+	!byte $9d,$61; (section 4.2.9) (but what about bits 2 - 7 ?)
+	!byte $A2,$A4; (section 4.2.9)
+	!byte $A3,$A4; (section 4.2.9)
+	!byte $E0,$D0; (section 4.2.9)
+	!byte $F9,$00; (section 4.2.9)
 
 	; More registers, inferred from Mike Field's work with the 7511
-	.byte $55,$02 ; Enable Active Frame Information ($1x) with PC signaling ($x2). TV signalling would be $x1
+	!byte $55,$02; Enable Active Frame Information ($1x) with PC signaling ($x2). TV signalling would be $x1
 
-	.byte $56,$19 ; Centred 4:3 format
-	
+	!byte $56,$19; Centred 4:3 format
+
 	; Setup the video input mode
 	; Register maps are around page 157 of the 7511 programming guide
-	.byte $15,$01 ; (section 4.3.2) Video input mode in bits 0 - 3 : mode 0 = Non-DDR RGB, 8 - 12 bits per colour channel, separate syncs
+	!byte $15,$01; (section 4.3.2) Video input mode in bits 0 - 3 : mode 0 = Non-DDR RGB, 8 - 12 bits per colour channel, separate syncs
 	      	      ; Bits 4 - 7 = audio sample rate: 0b0000 = 44.1KHz audio. 0b1110 = 192KHz, 0b1010 = 96KHz, 0b010 = 48KHz, 0b0011 = 32KHz
-		
-	.byte $16,$34 ; (sections 4.3.2 and 4.3.5) Video input and output information
+
+	!byte $16,$34; (sections 4.3.2 and 4.3.5) Video input and output information
 	      	      ; bits 5 - 4 = input colour depth: 11 = 8 bits per channel
 		      ; bits 3 - 2 = input video style: 01 = Style 2
 		      ; bits 7 - 6 = output style: 0b00 = 4:4:4
@@ -442,7 +440,7 @@ hdmi_register_setup_table:
 		      ; bit 0 = RGB/YCbCr select: 0 = RGB
 
 	; 4:3 aspect ratio, positive sync polarities
-	.byte $17,$00   ; Aspect ratio etc
+	!byte $17,$00; Aspect ratio etc
 	      		; bit 7 must be clear
 			; bit 6 = VSYNC polarity
 			; bit 5 = HSYNC polarity
@@ -451,37 +449,37 @@ hdmi_register_setup_table:
 			; bit 1 = aspect ratio. 0 = 4:3, 1 = 16:9
 			; bit 0 = enable DE generator (see registers $35 - $3A). Probably should be 0?
 
-	.byte $18,$00	; Disable colour space conversion
-	.byte $AF,$02  	; bit 1 : Manual HDMI/DVI select (1 = HDMI, required for audio?)
+	!byte $18,$00; Disable colour space conversion
+	!byte $AF,$02; bit 1 : Manual HDMI/DVI select (1 = HDMI, required for audio?)
 	      		; bit 7 = Enable HDCP (1 = enable. so set to 0 for no DRM)
-	.byte $40,$c0  ; bit 7 = Enable GC (General Control?)
+	!byte $40,$c0; bit 7 = Enable GC (General Control?)
 	      	       ; bit 6 = Source Product Description, allows sending a name of the video source for display on the
 		       ; receiver.  If we set this up correctly, we can have it display "M.E.G.A. 65 Computer" or similar
 	      	       ; other bits enable various other packets. Leave others disabled.
-	.byte $4C,$04  ; Output colour depth and general control colour depth (set to 24 bit)
-	.byte $97,$40  ; Set BKSV interrupt flag (but bit 6 must be set, before writing 1 to bit 6  according to page 15 ???)
+	!byte $4C,$04; Output colour depth and general control colour depth (set to 24 bit)
+	!byte $97,$40; Set BKSV interrupt flag (but bit 6 must be set, before writing 1 to bit 6  according to page 15 ???)
 
-	.byte $4b,$40  ; clear any AV mute
+	!byte $4b,$40; clear any AV mute
 
 	; should these need to be set, or is it okay to leave them as default?
-	.byte $C5,$00 ; unknown register should have value $00
-	.byte $D1,$FF
-	
-	.byte $D2,$80
-	.byte $D3,$80
-	.byte $D4,$80
+	!byte $C5,$00; unknown register should have value $00
+	!byte $D1,$FF
+
+	!byte $D2,$80
+	!byte $D3,$80
+	!byte $D4,$80
 
 	; Colour space conversion registers, from Mike Field's code
-	.byte $18,$e7,$19,$34,$1a,$04,$1b,$ad,$1c,$00,$1d,$00,$1e,$1c,$1f,$1b
-	.byte $20,$1d,$21,$dc,$22,$04,$23,$ad,$24,$1f,$25,$24,$26,$01,$27,$35
-	.byte $28,$00,$29,$00,$2a,$04,$2b,$ad,$2c,$08,$2d,$7c,$2e,$1b,$2f,$77
+	!byte $18,$e7,$19,$34,$1a,$04,$1b,$ad,$1c,$00,$1d,$00,$1e,$1c,$1f,$1b
+	!byte $20,$1d,$21,$dc,$22,$04,$23,$ad,$24,$1f,$25,$24,$26,$01,$27,$35
+	!byte $28,$00,$29,$00,$2a,$04,$2b,$ad,$2c,$08,$2d,$7c,$2e,$1b,$2f,$77
 
-	.byte $D0,$3C
-	
+	!byte $D0,$3C
+
 
 
 	; End of list
-	.byte $FF,$FF
+	!byte $FF,$FF
 
 ; Write a register on the I2C bus
 	; A = I2C address of device
@@ -493,7 +491,7 @@ writeregister:
 	pha
 	jsr i2cstart
 
-	; Send I2C address with read bit clear 
+	; Send I2C address with read bit clear
 	pla
 	and #$fe  ; clear read bit
 	sta $0428
@@ -510,7 +508,7 @@ writeregister:
 	jsr i2ctxbyte
 	; End of register write
 	jsr i2cstop
-	rts	
+	rts
 
 ; Read a register on the I2C bus
 	; A = I2C address of device
@@ -519,7 +517,7 @@ writeregister:
 readregister:
 	pha
 	jsr i2cstart
-	; Send I2C address with read bit clear 
+	; Send I2C address with read bit clear
 	pla
 	pha
 	and #$fe  ; clear read bit
@@ -558,7 +556,7 @@ rxbit:
 	pla
 	asl
 	pha
-	
+
 	jsr delay10usec
 	jsr sclhigh
 
@@ -580,7 +578,7 @@ clockstretchwait:
 rx0:
 	jsr scllow
 
-	inx 
+	inx
 	cpx #$08
 	bne rxbit
 
@@ -601,7 +599,7 @@ rxackclk:
 	rts
 
 ; Wait for I2C bus to go idle
-	
+
 i2cidlebus:
 
 	; get bus back to idle position after TXing byte
@@ -625,10 +623,10 @@ txnextbit:
 	pha
 	and #$80
 	bmi tx1
-tx0:	
+tx0:
 	jsr sdalow
 	jmp txbitsent
-tx1:	
+tx1:
 	jsr sdahigh
 txbitsent:
 	jsr sclhigh
@@ -646,7 +644,7 @@ txbitsent:
 	; sent the byte, now receive the ACK bit
 	jsr sclhigh
 	jsr delay10usec
-	jsr sdaread	
+	jsr sdaread
 	pha
 	jsr scllow
 
@@ -662,7 +660,7 @@ txbitsent:
 
 	rts
 
-txackresult:	.byte 0
+txackresult:	!byte 0
 
 delay10usec:
 	; 40MHz = 25ns cycles.
@@ -675,7 +673,7 @@ delay10usec:
 ;d1:	inx
 ;	bne d1
 ;	plx
-	
+
 	rts
 
 i2cstart:
@@ -758,10 +756,9 @@ sdaread0:
 ;	pha
 ;	ora #$30
 ;	jsr $ffd2
-;	pla 
+;	pla
 	rts
-	
 
-	.scend
 
-	.outfile "hdmitest.prg"
+	; (scend removed)
+

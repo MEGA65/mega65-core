@@ -13,10 +13,10 @@
 ; too.
 ;
 ; Missing Features
-; 
+;
 ; Matrix mode input/output
 ; Improved line editing?
-; 
+;
 ;
 
 ; monitor memory map
@@ -32,150 +32,179 @@
 ; $f000-$ffff - 4K Monitor ROM/RAM, also mirrored at $0000-$0fff
 
 ; monitor I/O memory map
-      .alias      cpu_state_base      $7000
-      .alias      cpu_state_addr      $7000       ; flat 32-bit access address
-      .alias      cpu_rdata           $7004       ; data read from memory
-      .alias      cpu_ustate          $7005       ; microcode state
-      
-      .alias      monitor_mem         $8000
-      .alias      monitor_p           $8000
-      .alias      monitor_a           $8001
-      .alias      monitor_x           $8002
-      .alias      monitor_y           $8003
-      .alias      monitor_z           $8004
-      .alias      monitor_PCLo        $8005
-      .alias      monitor_PCHi        $8006
-      .alias      monitor_StateLo     $8007
-      .alias      monitor_StateHi     $8008
-      .alias      monitor_WaitStates  $8009
-      .alias      monitor_b           $800a
-      .alias      monitor_SPLo        $800b
-      .alias      monitor_SPHi        $800c
-      .alias      monitor_MapLo1      $800d
-      .alias      monitor_MapLo2      $800e
-      .alias      monitor_Misc        $800f
-      .alias      monitor_MapHi1      $8010
-      .alias      monitor_MapHi2      $8011
-      .alias      monitor_Opcode      $8012
-      .alias      monitor_Arg1        $8013
-      .alias      monitor_Arg2        $8014
-      .alias      monitor_Instruction $8015
-      .alias      monitor_roms        $8016
-      .alias      monitor_Unused1     $8017
-      
-      .alias      hist_read_lo        $9000
-      .alias      hist_read_hi        $9001
-      .alias      hist_write_lo       $9002
-      .alias      hist_write_hi       $9003
-      .alias      mon_trace           $9004
-      .alias      mon_trace_step      $9005
-      .alias      flag_mask_lo        $9006
-      .alias      flag_mask_hi        $9007
-      .alias      uart_rx             $9008
-      .alias      uart_tx             $9008
-      .alias	  keyboard_rx	      $9009
-      .alias      uart_status         $900A
-      .alias      mon_reset           $900B
-      
-      .alias      bitrate_lo          $900C
-      .alias      bitrate_hi          $900D
-      
-      .alias      break_addr          $900E  ; 16-bit address takes 2 bytes
+      cpu_state_base = $7000
+      cpu_state_addr = $7000; flat 32-bit access address
+      cpu_rdata = $7004; data read from memory
+      cpu_ustate = $7005; microcode state
 
-      .alias      mem_addr            $9010  ; 28-bit address takes 4 bytes
-      .alias      mem_read            $9014
-      .alias      mem_write           $9015
-      .alias      mem_status          $9016
-      .alias      mem_inc             $9017
+      monitor_mem = $8000
+      monitor_p = $8000
+      monitor_a = $8001
+      monitor_x = $8002
+      monitor_y = $8003
+      monitor_z = $8004
+      monitor_PCLo = $8005
+      monitor_PCHi = $8006
+      monitor_StateLo = $8007
+      monitor_StateHi = $8008
+      monitor_WaitStates = $8009
+      monitor_b = $800a
+      monitor_SPLo = $800b
+      monitor_SPHi = $800c
+      monitor_MapLo1 = $800d
+      monitor_MapLo2 = $800e
+      monitor_Misc = $800f
+      monitor_MapHi1 = $8010
+      monitor_MapHi2 = $8011
+      monitor_Opcode = $8012
+      monitor_Arg1 = $8013
+      monitor_Arg2 = $8014
+      monitor_Instruction = $8015
+      monitor_roms = $8016
+      monitor_Unused1 = $8017
 
-      .alias      watch_addr          $9018  ; 28-bit address takes 4 bytes
-      .alias      state_cnt           $901C
-      .alias      protected_hw        $901D
-      .alias      monitor_char        $901E
-      .alias      monitor_char_status $901F
-      
+      hist_read_lo = $9000
+      hist_read_hi = $9001
+      hist_write_lo = $9002
+      hist_write_hi = $9003
+      mon_trace = $9004
+      mon_trace_step = $9005
+      flag_mask_lo = $9006
+      flag_mask_hi = $9007
+      uart_rx = $9008
+      uart_tx = $9008
+      keyboard_rx = $9009
+      uart_status = $900A
+      mon_reset = $900B
+
+      bitrate_lo = $900C
+      bitrate_hi = $900D
+
+      break_addr = $900E; 16-bit address takes 2 bytes
+
+      mem_addr = $9010; 28-bit address takes 4 bytes
+      mem_read = $9014
+      mem_write = $9015
+      mem_status = $9016
+      mem_inc = $9017
+
+      watch_addr = $9018; 28-bit address takes 4 bytes
+      state_cnt = $901C
+      protected_hw = $901D
+      monitor_char = $901E
+      monitor_char_status = $901F
+
       ; Trace control bits
       ; Bit 0 - Trace mode: CPU single-steps, waiting for permission to execute the next instruction
-      .alias      trace_en            $1
-      .alias      trace_dis           $ff^$1
+      trace_en = $1
+      trace_dis = $ff^$1
       ; Bit 1 - If enabled, then enable breaking on PC matching a provided value
-      .alias      trace_flag_en       $2
-      .alias      trace_flag_match    $2
+      trace_flag_en = $2
+      trace_flag_match = $2
       ; Bit 2 - If set, record recent CPU history
-      .alias      trace_hist_en       $4
-      .alias      trace_hist_dis      $ff^$4
+      trace_hist_en = $4
+      trace_hist_dis = $ff^$4
       ; Bit 3 - Continuous CPU history tracing
-      .alias      trace_hist_cont_en  $8
-      .alias      trace_hist_cont_dis $ff^$8
+      trace_hist_cont_en = $8
+      trace_hist_cont_dis = $ff^$8
       ; Bit 4 - Disable IRQs if set
-      .alias      trace_irq_dis       $10
-      .alias      trace_irq_en        $ff^$10
+      trace_irq_dis = $10
+      trace_irq_en = $ff^$10
       ; Bit 5 - Disable hypervisor traps (or halt on hypervisor traps?)
-      .alias      trace_hyper_trap    $20
+      trace_hyper_trap = $20
       ; Bit 6 - Enable watching a memory location for modification
-      .alias      trace_watch_en      $40
-      .alias      trace_watch_match   $40
+      trace_watch_en = $40
+      trace_watch_match = $40
       ; Bit 7 - Enable to halt CPU when PC matches provided value
-      .alias      trace_break_en      $80
-      .alias      trace_break_match   $80
+      trace_break_en = $80
+      trace_break_match = $80
 
-      .macro printstr
-      lda #<_1
-      ldx #>_1
+      !macro printstr txt {
+      lda #<txt
+      ldx #>txt
       jsr printstr
-      .macend
+      }
 
       ; Zero page variables
-      .data     zp
-      .org      $0000
-          
+      ; (data removed)
+      * = $0000
+
       ; Zero page location aliases
-      
-      .space      string_ptr          2       ; address pointer for string output
-      .space      num_bytes           1
-      .space      y_save              1       ; y save area
-      .space      trace_continuous    1       ; monitor state flag      
-      .space      fill_value          1       ; memory fill value
-      .space      in_matrix_mode      1
-      .space      in_secure_mode      1
-      .space      hex_value           4       ; 4 bytes for parsed hex value
-      .space      target_addr         4       ; 4 bytes for target hex address
-      .space      flag_ptr            2       ; pointer to flag byte
-      .space      flag_char_ptr       2       ; pointer to flag characters
-      .space      cmdchar             1       ; current command character      
-      .space      cmdidx              1       ; current position in command (X save)
-      .space      mem_line_cnt        1       ; number of lines to dump
-      .space      cmdlen              1       ; # characters in command line
-      .space      top_addr            4       ; 4 bytes for top address
-      .space	  use_cpu_perspective 1	      ; 1 byte flag to indicate if addresses are normal or CPU perspective ($777xxxx)
 
-      .space      cmdbuf              64      ; 64 byte command string buffer
-            
-      .space      opcode_mem          3       ; Local storage of all opcode bytes
-      .space      opcode_bytes        1       ; How many bytes for this instruction
-      .space      opcode_nameidx      1       ; Index into packed opcode name table(s)
-      .space      opcode_name         2       ; 16-bit packed opcode name
-      .space      opcode_data         1       ; 8-bit instruction metadata
-      .space      opcode_pre          1       ; opcode prefix mode
-      .space      opcode_post         1       ; opcode postfix mode
-      .space      opcode_chars        4       ; opcode characters + 0 byte
-      .space      rel_base            2       ; base addr for relative branches
-      .space      rel_offset          2       ; offset for relative branches
-      .space      eff_addr            2       ; final effective address
-      
-      .checkpc  $100      ; Make sure we don't hit stack
-      
-      .text
-			.org    $f000       ; ROM image starts here.  First 512 bytes will be padded and represent monitor RAM.
+      string_ptr = *
+    * = * + 2; address pointer for string output
+      num_bytes = *
+    * = * + 1
+      y_save = *
+    * = * + 1; y save area
+      trace_continuous = *
+    * = * + 1; monitor state flag
+      fill_value = *
+    * = * + 1; memory fill value
+      in_matrix_mode = *
+    * = * + 1
+      in_secure_mode = *
+    * = * + 1
+      hex_value = *
+    * = * + 4; 4 bytes for parsed hex value
+      target_addr = *
+    * = * + 4; 4 bytes for target hex address
+      flag_ptr = *
+    * = * + 2; pointer to flag byte
+      flag_char_ptr = *
+    * = * + 2; pointer to flag characters
+      cmdchar = *
+    * = * + 1; current command character
+      cmdidx = *
+    * = * + 1; current position in command (X save)
+      mem_line_cnt = *
+    * = * + 1; number of lines to dump
+      cmdlen = *
+    * = * + 1; # characters in command line
+      top_addr = *
+    * = * + 4; 4 bytes for top address
+      use_cpu_perspective = *
+    * = * + 1; 1 byte flag to indicate if addresses are normal or CPU perspective ($777xxxx)
 
-      .advance  $f200     ; $200 is to avoid zero page and stack space up above that doesn't get output
-          
+      cmdbuf = *
+    * = * + 64; 64 byte command string buffer
+
+      opcode_mem = *
+    * = * + 3; Local storage of all opcode bytes
+      opcode_bytes = *
+    * = * + 1; How many bytes for this instruction
+      opcode_nameidx = *
+    * = * + 1; Index into packed opcode name table(s)
+      opcode_name = *
+    * = * + 2; 16-bit packed opcode name
+      opcode_data = *
+    * = * + 1; 8-bit instruction metadata
+      opcode_pre = *
+    * = * + 1; opcode prefix mode
+      opcode_post = *
+    * = * + 1; opcode postfix mode
+      opcode_chars = *
+    * = * + 4; opcode characters + 0 byte
+      rel_base = *
+    * = * + 2; base addr for relative branches
+      rel_offset = *
+    * = * + 2; offset for relative branches
+      eff_addr = *
+    * = * + 2; final effective address
+
+      !if * > $100 { !error "checkpc failed" }; Make sure we don't hit stack
+
+      ; (text removed)
+			* = $f000; ROM image starts here.  First 512 bytes will be padded and represent monitor RAM.
+
+      !fill ($f200) - *; $200 is to avoid zero page and stack space up above that doesn't get output
+
 monitor_reset:
       sei                 ; disable interrupts
       cld                 ; disable decimal mode
       ldx         #$ff
       txs                 ; init stack
-      
+
       ; Init a few important zero page locations
       lda         #>flag0_chars
       sta         flag_char_ptr+1
@@ -184,23 +213,23 @@ monitor_reset:
       lda         #0
       sta         trace_continuous
       sta         in_matrix_mode
-      
+
       ;bra         watch_cmd               ; Tests for 4510/65CE02 opcode disassembly
       ;lda         (4,sp),y                ; ""
       ;bbs0        flag_ptr, first_banner  ;
-      
+
       ; Fall through....
       ldy         #21
 first_banner:
       jsr         print_crlf
       dey
       bne         first_banner
-      
+
 print_banner:
-      `printstr   banner_msg
+      +printstr banner_msg
 
 next_command:
-      `printstr   prompt_str
+      +printstr prompt_str
       lda         #$00    ; reset cmdlen
       sta         cmdlen
 
@@ -210,29 +239,29 @@ accepting_input:
 ; XXX - When we are in secure mode, we should ignore the UART, only
 ; read from the keyboard
       lda   	  in_matrix_mode
-      bne	  +
+      bne .anon_0
       bit         uart_status
       bmi         get_uart_char
 ; Check for keyboard input
-*     lda	  uart_status
+.anon_0     lda	  uart_status
       and 	  #$20
       bne	  get_keyboard_char
 
       bit         monitor_char_status ; Anything from the monitor?
       bmi         get_monitor_char
-      
-*     bit         mon_trace_step         ; See if we got a watch or break match
-      bvc         +
+
+.anon_1     bit         mon_trace_step         ; See if we got a watch or break match
+      bvc .anon_2
       jmp         break_or_watch_match
-*     bpl         +
+.anon_2     bpl .anon_3
       jmp         break_or_watch_match
-      
+
       ; Nothing else to do, see if we're doing continuous tracing
-*     lda         trace_continuous
-      beq         +
+.anon_3     lda         trace_continuous
+      beq .anon_4
       jmp         trace_step
 
-*     bra         accepting_input
+.anon_4     bra         accepting_input
 
 check_protected_hw:
       bit         protected_hw
@@ -253,24 +282,24 @@ leave_secure_mode:
 
 maybe_enter_secure_mode:
       lda	  in_secure_mode
-      bne	  +
+      bne .anon_5
       ; XXX - We should indicate how much space is transfer
-;      `printstr	  securemode_entry_msg      
-*     lda	  #$80
+;      `printstr	  securemode_entry_msg
+.anon_5     lda	  #$80
       sta	  in_secure_mode
       rts
 maybe_enter_matrix_mode:
       lda         in_matrix_mode
       bne         check_protected_hw_exit
-      `printstr   banner_msg
+      +printstr banner_msg
       lda         #1
       bra         update_protected_hw
-      
+
 get_monitor_char:
       lda         monitor_char      ; get character from monitor
       jsr         output_char       ; send it along to UART (and perhaps back to monitor?)
       bra         accepting_input
-      
+
 get_uart_char:
       lda         uart_rx           ; get character (for now just from UART)
       ldx         #0
@@ -281,7 +310,7 @@ get_keyboard_char:
       lda	  keyboard_rx
 
       ; Process new character (in A)
-character_received:      
+character_received:
       cmp         #$20
       bcc         otherchar         ; less than space
       cmp         #$7f
@@ -294,12 +323,12 @@ character_received:
       inx
       stx         cmdlen
       jsr         output_char
-      bra         accepting_input
-      
+      jmp         accepting_input
+
 beep:
       lda         #$07
       jsr         output_char
-      bra         accepting_input
+      jmp         accepting_input
 
       ; check for "special" non printable character codes
 otherchar:
@@ -330,15 +359,15 @@ otherchar:
 clearscreen:
 	; 25 lines down, and then 25 lines back up to get to the top
 	ldx	#25
-*	lda	#$0a
+.anon_6	lda	#$0a
 	jsr	output_char
 	dex
-	bpl	-
+	bpl .anon_6
 	ldx 	#25
-*	lda 	#$91
+.anon_7	lda 	#$91
 	jsr	output_char
 	dex
-	bpl	-
+	bpl .anon_7
 	jmp	next_command
 
 wipememory:
@@ -392,10 +421,12 @@ cursorup:
 
 backspace:
       ldx         cmdlen
-      beq         beep
+      bne +
+      jmp         beep
++
       dex
       stx         cmdlen
-      `printstr   backspace_msg
+      +printstr backspace_msg
       jmp         accepting_input
 
 ; -------------------------------------
@@ -413,7 +444,7 @@ empty_command:
       sta         hist_write_hi
       lda         mon_trace
       ora         #trace_hist_en    ; also record history
-      sta         mon_trace      
+      sta         mon_trace
       jmp         trace_step
 
 enter_pressed:
@@ -427,16 +458,16 @@ not_accept_or_reject:
       lda         cmdbuf,x
       sta         cmdchar                       ; save this in case we need it back...
       inx
-*     ldy         #16                           ; assume 16 lines for upper case memory dumps...
-      cmp         #'a                           ; unless we're lower case
-      bcc         +                             ; A < 'a'  (i.e. upper case ASCII)
+.anon_8     ldy         #16                           ; assume 16 lines for upper case memory dumps...
+      cmp         #'a'                           ; unless we're lower case
+      bcc .anon_9                             ; A < 'a'  (i.e. upper case ASCII)
       ldy         #1                            ; lower case, so just 1 line
-*     sty         mem_line_cnt
+.anon_9     sty         mem_line_cnt
 
       ; Table lookup is cases insensitive.  If commands need to know they can grab cmdchar, stored above
-*     cmp         #'a
+.anon_10     cmp         #'a'
       bcc         is_upper
-      cmp         #'z+1
+      cmp         #'z'+1
       bcs         is_upper
       and         #$ff-$20                      ; Convert a-z to upper case, leave everything else alone
 is_upper:
@@ -444,7 +475,7 @@ is_upper:
       jsr         skip_spaces                   ; skip whitespace after command char
       pla                                       ; restore command char
       phx                                       ; push X (popped by command handlers)
-      ldx         #[cmd_jmp_table-cmd_jmp_cmds-1];
+      ldx         #(cmd_jmp_table-cmd_jmp_cmds-1);
 cmd_loop:
       cmp         cmd_jmp_cmds,x
       beq         do_jump
@@ -457,7 +488,7 @@ do_jump:
       asl
       tax
       jmp         (cmd_jmp_table,x)
-      
+
 reset_cmd:
 	;; XXX - Debug spontaneous reset by shoring if the monitor thinks it sent the command.
 	lda #$40
@@ -468,27 +499,27 @@ reset_cmd:
 
 ; Check if "ACCEPT" or "REJECT" were typed.
 accept_or_reject_command:
-	
-	ldx	#0
-*	lda	cmdbuf,x
-	cmp	accept_string,x
-	bne	+
-	inx
-	cpx	#6
-	bne 	-
-	jmp 	accept_command
-*	ldx	#0
-*	lda	cmdbuf,x
-	cmp	reject_string,x
-	bne	+
-	inx
-	cpx	#6
-	bne	-
-	jmp	reject_command
-*	bra	not_accept_or_reject
 
-accept_string:	.byte "ACCEPT"
-reject_string:	.byte "REJECT"
+	ldx	#0
+.anon_11	lda	cmdbuf,x
+	cmp	accept_string,x
+	bne .anon_12
+	inx
+	cpx	#6
+	bne .anon_11
+	jmp 	accept_command
+.anon_12	ldx	#0
+.anon_13	lda	cmdbuf,x
+	cmp	reject_string,x
+	bne .anon_14
+	inx
+	cpx	#6
+	bne .anon_13
+	jmp	reject_command
+.anon_14	bra	not_accept_or_reject
+
+accept_string:	!text "ACCEPT"
+reject_string:	!text "REJECT"
 
 reject_command:
 	; Erase all memory
@@ -522,10 +553,10 @@ erase_memory:
 	; 1. Fill the first 1MB of address space
 	lda #$00
 	ldx #3
-*	sta mem_addr,x
+.anon_15	sta mem_addr,x
 	sta top_addr,x
 	dex
-	bpl -
+	bpl .anon_15
 	; Set top to 1MB mark
 	ldy #$10
 	sty top_addr+2
@@ -547,13 +578,13 @@ erase_memory:
 	; the place.
 	; XXX - We could lock colour palette bank in secure mode to make life
 	; simpler for us here.
-	
+
 	rts
 
 bad_bitrate:
-      `printstr   bad_bitrate_msg
+      +printstr bad_bitrate_msg
       jmp         next_command
-      
+
 ; -------------------------------------
 ; Set Bit Rate Divisor Command (+)
 ; -------------------------------------
@@ -569,7 +600,7 @@ set_bitrate_cmd:
       lda         hex_value+1
       sta         bitrate_hi
       jmp         next_command
-      
+
 ; -------------------------------------
 ; Fill Memory Command (f or F)
 ; -------------------------------------
@@ -583,10 +614,10 @@ fill_mem_cmd:
 
       phx
       ldx         #3
-*     lda         hex_value,x           ; copy hex value to top_address
+.anon_16     lda         hex_value,x           ; copy hex value to top_address
       sta         top_addr,x
       dex
-      bpl         -
+      bpl .anon_16
       plx
 
       jsr         parse_hex_value       ; returns with # of hex digits parsed in Y, X pointing at next index
@@ -594,7 +625,7 @@ fill_mem_cmd:
       beq         bad_fill
       cpy         #3                    ; Fill value >= 3 digits?
       bcs         bad_fill
-      
+
       lda         hex_value             ; get fill value
       tay                               ; stash in Y
 
@@ -602,7 +633,7 @@ fill_mem_cmd:
       jmp	next_command
 
 do_memory_fill:
-      
+
       ; Compare current address to top address using 32-bit unsigned compare (or subtract, in this case)
 fill_loop:
       lda         mem_addr+0
@@ -614,7 +645,7 @@ fill_loop:
       lda         mem_addr+3
       sbc         top_addr+3
       bcs         fill_done             ; mem_addr >= top_addr, do we're done
-      
+
       sty         mem_write             ; initiate write of fill value
 fill_wait:
       bit         mem_status            ; is it done?
@@ -625,12 +656,12 @@ fill_wait:
 
 fill_bad_addr:
       jmp         dump_bad_addr
-            
+
 bad_fill:
-      `printstr   bad_fill_msg
+      +printstr bad_fill_msg
 fill_done:
       rts
-      
+
 ; -------------------------------------
 ; Set Memory Command (s or S)   S forces upper address bytes to $0777
 ; -------------------------------------
@@ -639,7 +670,7 @@ set_mem_cmd:
       jsr         parse_addr32          ; get 32-bit address, or abort to next command
 
       lda         cmdchar
-      cmp         #'s
+      cmp         #'s'
       beq         set_mem_start
       lda         #$77                  ; override top address bytes
       sta         hex_value+2
@@ -648,14 +679,16 @@ set_mem_cmd:
 
 set_mem_start:
       jsr         copy_hex_value_to_target_address
-      
+
 set_mem_loop:
       jsr         parse_hex_value
       cpy         #0
-      beq         next_command
+      bne +
+      jmp         next_command
++
       cpy         #3
       beq         bad_fill
-      
+
       lda         hex_value             ; get parsed value
       sta         mem_write             ; write to mem...
 set_mem_wait:
@@ -668,7 +701,7 @@ set_mem_wait:
 ; This is here mostly for locality reasons to keep branches within range of all of the
 ; memory store codepaths.
 mem_write_error:
-      `printstr   write_timeout_msg
+      +printstr write_timeout_msg
       jmp         next_command
 
 ; -------------------------------------
@@ -684,12 +717,12 @@ load_mem_cmd:
       jsr         copy_hex_value_to_target_address
 
       jsr         parse_addr16          ; get 16-bit address, or abort to next command
-      
+
       lda         hex_value+0
       sta         top_addr+0
       lda         hex_value+1
       sta         top_addr+1
-      
+
       ; Do address check first
 load_byte_loop:
       lda         mem_addr+0
@@ -699,11 +732,11 @@ load_byte_loop:
       cmp         top_addr+1
       bne         load_byte
       jmp         next_command          ; all done
-      
+
 load_byte:
       bit         uart_status
       bpl         load_byte             ; not yet, wait for byte
-      
+
       lda         uart_rx               ; load byte
       sta         mem_write             ; initiate memory write
 load_byte_wait:
@@ -726,12 +759,12 @@ set_pc_wait:
       bit         mem_status
       bvs         set_pc_error
       bmi         set_pc_done
-      bra         set_pc_wait      
+      bra         set_pc_wait
 set_pc_error:
-      `printstr   set_pc_err_msg
+      +printstr set_pc_err_msg
 set_pc_done:
       jmp         next_command
-      
+
 dump_bad_addr:
       jsr         bad_addr
       jmp         next_command
@@ -739,7 +772,7 @@ dump_bad_addr:
 ; -------------------------------------
 ; Dump CPU Memory Command (@)
 ; -------------------------------------
-.scope
+; (scope removed)
 dump_cpu_memory_cmd:
 	lda #$01
 	sta use_cpu_perspective
@@ -768,10 +801,10 @@ dump_mem_bytes:
 
 	; display current memory address
       ldx         #3
-*     lda         mem_addr,x
+.anon_17     lda         mem_addr,x
       jsr         print_hex_byte
       dex
-      bpl         -
+      bpl .anon_17
 
       lda         #$3a                      ; display : between address and data
       jsr         output_char
@@ -781,10 +814,10 @@ dump_mem_loop:
       ; initiate read via any write (without high bit set) to mem_read
       stx         mem_read
       ; wait for N or V flag to get set.  check for error first.
-_wait_byte:
+@wait_byte:
       bit         mem_status
       bvs         dump_mem_read_error
-      bpl         _wait_byte
+      bpl         @wait_byte
       lda         mem_read
       jsr         print_hex_byte
       stx         mem_inc             ; Dummy write to increment read address
@@ -794,17 +827,17 @@ _wait_byte:
       dey
       bne         dump_mem_bytes      ; do next line
       jmp         next_command
-      
-.scend
- 
+
+; (scend removed)
+
 dump_mem_read_error:
-      `printstr   read_timeout_msg
+      +printstr read_timeout_msg
       jmp         next_command
 
 bad_addr:
-      `printstr   bad_addr_msg
+      +printstr bad_addr_msg
       rts
-      
+
 is_space:
       inx                           ; skip space...
 skip_spaces:
@@ -863,11 +896,11 @@ parse_addr16:
       cpy         #5                    ; Address >8 digits?
       bcs         bad_address_error_pop
       rts                               ; otherwise return
-      
+
 bad_address_error_pop:
       pla
       pla                               ; pop return address off stack
-      `printstr   bad_addr_msg
+      +printstr bad_addr_msg
       jmp         next_command
 
       ; Y is used to count how many digits we've parsed so far (up to 8).
@@ -885,19 +918,19 @@ next_hex_digit:
       cpx         cmdlen            ; are we at end of command?
       bcs         end_nibble        ; no more characters to parse...
       lda         cmdbuf,x
-      cmp         #'0
+      cmp         #'0'
       bcc         end_nibble        ; A < '0'
-      cmp         #'9+1
+      cmp         #'9'+1
       bcc         dec_digit         ; A < '9' + 1
-      cmp         #'A
+      cmp         #'A'
       bcc         end_nibble        ; A < 'A'
       and         #$ff-$20          ; convert to upper case.
-      cmp         #'F+1
+      cmp         #'F'+1
       bcs         end_nibble        ; A >= 'F' + 1
-      sbc         #'A-1-10
+      sbc         #'A'-1-10
       bra         shift_msb
 dec_digit:
-      sbc         #'0-1
+      sbc         #'0'-1
 shift_msb:
       asl                           ; shift nibble into upper 4 bits
       asl                           ; in preparation for shifting into
@@ -920,21 +953,21 @@ end_nibble:
       cpy         y_save          ; did we parse anything?
       bne         next_hex_digit  ; keep going if we parsed something
       rts                         ; done... leave X with next character index, Y with # chars parsed
-      
+
       ; copy hex_value to target_address and mem_addr. preserves X.
-.scope
+; (scope removed)
 copy_hex_value_to_target_address:
       phx
       ldx         #3
-_copy_addr:
+@copy_addr:
       lda         hex_value,x
       sta         target_addr,x
       sta         mem_addr,x
       dex
-      bpl         _copy_addr
+      bpl         @copy_addr
       plx
       rts
-.scend
+; (scend removed)
 
 ; -------------------------------------
 ; IRQ command
@@ -943,11 +976,11 @@ irq_cmd:
       plx                           ; pop x
       ldx         #$A
       lda         cmdchar
-      cmp         #'i               ; Enable IRQs
+      cmp         #'i'               ; Enable IRQs
       beq         do_trace
       ldx         #$C               ; Otherwise Disable IRQs
       bra         do_trace
-      
+
 ; -------------------------------------
 ; Trace command
 ; -------------------------------------
@@ -957,37 +990,37 @@ trace_cmd:
       bcs         trace_step        ; no more characters to parse, just do single step
 
       lda         cmdbuf,x
-      cmp         #'1               ; Stop CPU with IRQs disabled
-      bne         +
+      cmp         #'1'               ; Stop CPU with IRQs disabled
+      bne .anon_18
       ldx         #0
       bra         do_trace
-      cmp         #'2               ; Stop CPU with IRQs enabled
-      bne         +
+      cmp         #'2'               ; Stop CPU with IRQs enabled
+      bne .anon_18
       ldx         #$16
       bra         do_trace
-*     cmp         #'0               ; Let CPU free run, but begin recording history
-      bne         +
+.anon_18     cmp         #'0'               ; Let CPU free run, but begin recording history
+      bne .anon_19
       ldx         #2
       bra         trace_hist
-*     cmp         #'C               ; trace continuous with IRQs enabled
-      bne         +
+.anon_19     cmp         #'C'               ; trace continuous with IRQs enabled
+      bne .anon_20
       ldx         #4
       bra         trace_cont
-*     cmp         #'c               ; trace continuous with IRQs disabled
-      bne         +
+.anon_20     cmp         #'c'               ; trace continuous with IRQs disabled
+      bne .anon_21
       ldx         #6
       bra         trace_cont
-*     cmp         #'l               ; Let CPU free run, but begin recording continous history
-      bne         +
+.anon_21     cmp         #'l'               ; Let CPU free run, but begin recording continous history
+      bne .anon_22
       ldx         #8
       bra         trace_hist
-*     jmp         next_command
+.anon_22     jmp         next_command
 
 trace_hist:
       stz         hist_write_lo
       stz         hist_write_hi
       bra         do_trace
-      
+
 trace_cont:
       lda         #1
       sta         trace_continuous
@@ -998,20 +1031,20 @@ do_trace:
       ora         trace_table+1,x
       sta         mon_trace
       jmp         next_command
-      
+
 trace_table:
-      .byte       $ff,trace_irq_dis + trace_en                                        ; $00 - Trace Enabled, IRQ Disabled     '1'
-      .byte       $ff - trace_en - trace_irq_dis - trace_hist_cont_en,trace_hist_en   ; $02 - CPU Run, Record history         '0'
-      .byte       $ff - trace_irq_dis, trace_en                                       ; $04 - Trace Enable Continuous, IRQ ena 'C'
-      .byte       $ff, trace_irq_dis + trace_en                                       ; $06 - Trace Enable Continuous, IRQ dis 'c'
-      .byte       $ff - trace_en - trace_irq_dis,trace_hist_en + trace_hist_cont_en   ; $08 - CPU Run, Record continuous history 'l'
-      .byte       $ff - trace_irq_dis, $00                                            ; $0A - IRQ enabled
-      .byte       $ff, trace_irq_dis                                                  ; $0C - IRQ disabled
-      .byte       $ff - trace_hyper_trap, $00                                         ; $0E - Hypervisor trap disable
-      .byte       $ff, trace_hyper_trap                                               ; $10 - Hypervisor trap enable
-      .byte       $ff - trace_flag_en, $00                                            ; $12 - Flag break disable
-      .byte       $ff, trace_flag_en                                                  ; $14 - Flag break enable
-      .byte       $ff - trace_irq_dis, trace_en                                       ; $16 - Trace Enabled, IRQ Enabled
+      !byte $ff,trace_irq_dis + trace_en; $00 - Trace Enabled, IRQ Disabled     '1'
+      !byte $ff - trace_en - trace_irq_dis - trace_hist_cont_en,trace_hist_en; $02 - CPU Run, Record history         '0'
+      !byte $ff - trace_irq_dis, trace_en; $04 - Trace Enable Continuous, IRQ ena 'C'
+      !byte $ff, trace_irq_dis + trace_en; $06 - Trace Enable Continuous, IRQ dis 'c'
+      !byte $ff - trace_en - trace_irq_dis,trace_hist_en + trace_hist_cont_en; $08 - CPU Run, Record continuous history 'l'
+      !byte $ff - trace_irq_dis, $00; $0A - IRQ enabled
+      !byte $ff, trace_irq_dis; $0C - IRQ disabled
+      !byte $ff - trace_hyper_trap, $00; $0E - Hypervisor trap disable
+      !byte $ff, trace_hyper_trap; $10 - Hypervisor trap enable
+      !byte $ff - trace_flag_en, $00; $12 - Flag break disable
+      !byte $ff, trace_flag_en; $14 - Flag break enable
+      !byte $ff - trace_irq_dis, trace_en; $16 - Trace Enabled, IRQ Enabled
 
 trace_step:
       lda         mon_trace_step
@@ -1028,9 +1061,9 @@ hyper_trap_cmd:
       bcs         hyper_trap_dis        ; nothing to parse, treat like zero
       lda         cmdbuf,x
       ldx         #$10                  ; Assume hypervisor trap enable
-      cmp         #'1
+      cmp         #'1'
       beq         do_trace
-      
+
 hyper_trap_dis:
       ldx         #$0E
       bra         do_trace
@@ -1047,7 +1080,7 @@ debug_cmd:
       ; Parse hex value and set monitor trace flags with the value
       lda     	  hex_value+0
       sta     	  mon_trace
-      
+
       ; FALL THROUGH
 debug_cmd_simple:
 	; Display mon_trace_step value
@@ -1058,10 +1091,10 @@ debug_cmd_simple:
 	; Display current mon_trace value
 	lda	mon_trace
 	jsr 	print_hex_byte
-	
+
 	jsr	print_crlf
 	jmp 	next_command
-	
+
 ; -------------------------------------
 ; Flag break command
 ; -------------------------------------
@@ -1069,7 +1102,7 @@ flag_break_cmd:
       plx                               ; pop x
       cpx         cmdlen
       bcs         flag_break_dis        ; nothing to parse, treat like disable
-      
+
       ;Try to parse flag mask
       jsr         parse_hex_value       ; returns with # of hex digits parsed in Y, X pointing at next index
       cpy         #0
@@ -1081,19 +1114,19 @@ flag_break_cmd:
       lda         hex_value+1
       sta         flag_mask_hi
       ldx         #$14
-      bra         do_trace
+      jmp         do_trace
 
 bad_mask:
-      `printstr   bad_mask_msg
+      +printstr bad_mask_msg
 flag_break_dis:
       ldx         #$12
-      bra         do_trace
-      
+      jmp         do_trace
+
 ; -------------------------------------
 ; Print CPU State Command (z or Z with no arguments)
 ; -------------------------------------
 state_cmd:
-      `printstr   state_msg
+      +printstr state_msg
       ldy         #0                    ; init Y at zero
 state_loop:
       cpy         state_cnt
@@ -1121,14 +1154,14 @@ state_loop:
       jsr         print_crlf
       iny
       bra         state_loop
-      
+
 state_done:
       jmp         next_command
-     
+
 bad_index:
-      `printstr   bad_index_msg
+      +printstr bad_index_msg
       jmp         next_command
-     
+
 ; -------------------------------------
 ; Print CPU History Command (z or Z with index argument)
 ; -------------------------------------
@@ -1151,7 +1184,7 @@ history_cmd:
       sta         hist_read_lo
       jsr         print_history
       jmp         next_command
-      
+
 ; -------------------------------------
 ; Show Registers Command (r or R)
 ; -------------------------------------
@@ -1160,15 +1193,15 @@ history_cmd:
       ; executing is to finish, then enable history record to the top
       ; location, then display that.
       ; Note: what should we do if continous tracing is enabled.  Just
-      ; turn that off?  If we don't then the history stuff is going to be 
+      ; turn that off?  If we don't then the history stuff is going to be
       ; all wonky.
 
-.scope
+; (scope removed)
 show_registers_cmd:
       ldx         #128
-_lp:  dex
-      bne         _lp
-      
+@lp:  dex
+      bne         @lp
+
       ; Set history read and write indices to max hardware index.  Controller will drop unimplemented bits.
       lda         #$ff
       sta         hist_write_lo
@@ -1181,46 +1214,46 @@ _lp:  dex
                                       ; only take one cycle to execute and then should auto-disable.
       jsr         print_history       ; Display current history
       jmp         next_command
-.scend
-       
+; (scend removed)
+
        ; This code formats and displays the currently selected history memory entry
        ;
        ; We use Y to index into format as we go, and X to index into jump table or monitor memory.
        ; See comment at history_fmt for table description.
-.scope
+; (scope removed)
 print_history:
-      `printstr   history_msg
+      +printstr history_msg
       ldy         #$ff
-_history_loop:
+@history_loop:
       iny
       lda         history_fmt,y
-      bmi         _history_space          ; print space first
-_history_lookup:
+      bmi         @history_space          ; print space first
+@history_lookup:
       cmp         #$20
-      bcs         _history_jmp            ; >= 32, do jump table lookup
+      bcs         @history_jmp            ; >= 32, do jump table lookup
       tax
       lda         monitor_mem,x
       jsr         print_hex_byte
-      bra         _history_loop
+      bra         @history_loop
 
-_history_space:
+@history_space:
       and         #$7f                    ; mask off "print space" bit
       tax
       jsr         print_space
-      txa         
-      bra         _history_lookup
-      
-_history_jmp_table:
-	      .word       _history_end_of_display,_history_opcode,_history_io,_history_flags0,_history_flags1,_history_hypervisor,_history_roms,_history_print_padding_spaces
-            
+      txa
+      bra         @history_lookup
+
+@history_jmp_table:
+	      !word @history_end_of_display,@history_opcode,@history_io,@history_flags0,@history_flags1,@history_hypervisor,@history_roms,@history_print_padding_spaces
+
       ; Do table lookup.  Note, we don't subtract $20 here. Instead, subtract $40 from base of jump table.
-_history_jmp:
+@history_jmp:
       asl
       tax
-      jmp         (_history_jmp_table-$40,x)
-      
+      jmp         (@history_jmp_table-$40,x)
+
       ; Specialized display code for showing instruction opcode bytes
-_history_end_of_display:
+@history_end_of_display:
 	jsr	print_crlf
 	; Now display the next instruction that would be executed
 	; We copy the PC to mem_addr, set the upper part of the address to $0777
@@ -1234,104 +1267,105 @@ _history_end_of_display:
 	lda   #$07
 	sta   mem_addr+3
 	jmp   disassemble_one_instruction
-	
-_history_print_padding_spaces:
+
+@history_print_padding_spaces:
       ldx	#3
-_history_space_loop:
+@history_space_loop:
       jsr	print_space
       dex
-      bpl	_history_space_loop
-      bra	_history_loop
-_history_opcode:
-      lda         monitor_Misc                
+      bpl	@history_space_loop
+      bra	@history_loop
+@history_opcode:
+      lda         monitor_Misc
       and         #3                          ; get # instruction bytes
       sta         num_bytes
       ldx         #0
-_hist_arg_loop:
+@hist_arg_loop:
       cpx         num_bytes
-      beq         _hist_space_loop
+      beq         @hist_space_loop
       lda         monitor_Opcode,x
       jsr         print_hex_byte
       inx
-      bra         _hist_arg_loop
-_hist_space_loop:
+      bra         @hist_arg_loop
+@hist_space_loop:
       jsr         print_two_spaces
       inx
       cpx         #4
-      bne         _hist_space_loop
-      bra         _history_loop
-      
+      bne         @hist_space_loop
+      bra         @history_loop
+
       ; Specialized display code for showing bit flags
-_history_roms:      
+@history_roms:
       lda         #<monitor_roms
       sta         flag_ptr
       lda         #<flag2_chars
       sta         flag_char_ptr
       ldx         #$8
-      bra         _flagsLoopStart
-_history_flags1:
+      bra         @flagsLoopStart
+@history_flags1:
       lda         #<monitor_Misc
       sta         flag_ptr
       lda         #<flag1_chars
       sta         flag_char_ptr
       ldx         #$4
-      bra         _flagsLoopStart
-_history_flags0:
+      bra         @flagsLoopStart
+@history_flags0:
       lda         #<monitor_p
       sta         flag_ptr
       lda         #<flag0_chars
-      sta         flag_char_ptr      
+      sta         flag_char_ptr
       ldx         #$8                         ; Display all 8 bits from P
-_flagsLoopStart:
+@flagsLoopStart:
       phy
       ldy         #$00
-_flagLoop:
-      lda         (flag_ptr)                  ; 65C02 addressing mode
+@flagLoop:
+      ldz #0
+      lda         (flag_ptr),z                  ; 65C02 addressing mode
       and         flag_bits,y
-      beq         _zeroFlag0
+      beq         @zeroFlag0
       lda         (flag_char_ptr),y
-      bra         _printFlag
-_zeroFlag0:
-      lda         #'.
-_printFlag:
-      jsr         output_char      
+      bra         @printFlag
+@zeroFlag0:
+      lda         #'.'
+@printFlag:
+      jsr         output_char
       iny
       dex
-      bne         _flagLoop
+      bne         @flagLoop
       ply
-      jmp         _history_loop
-      
-      ; FastIO read/write/none 
-_history_io:
+      jmp         @history_loop
+
+      ; FastIO read/write/none
+@history_io:
       lda         monitor_Misc
       and         #$08
-      beq         _checkFastIORead
-      lda         #'W
-      bne         _printFastIO
-_checkFastIORead:
+      beq         @checkFastIORead
+      lda         #'W'
+      bne         @printFastIO
+@checkFastIORead:
       lda         monitor_Misc
       and         #$04
-      beq         _noRead
-      lda         #'R
-      bne         _printFastIO      
-_noRead:
+      beq         @noRead
+      lda         #'R'
+      bne         @printFastIO
+@noRead:
       lda         #$2d
-_printFastIO:
+@printFastIO:
       jsr         output_char
       jsr         print_space
-      jmp         _history_loop
-      
-_history_hypervisor:
+      jmp         @history_loop
+
+@history_hypervisor:
       lda         mem_status
       and         #$4
-      beq         _noRead
-      lda         #'H
-      bra         _printFastIO
-      
+      beq         @noRead
+      lda         #'H'
+      bra         @printFastIO
+
       ; TODO - Monitor Hypervisor mode - need bit exposed in a register
       ; since this is "live" and not recorded state.
-      
-.scend
+
+; (scend removed)
 
 ; Note: The code for watch setup and break setup are nearly identical so it might be worth
 ; trying to figure out how to unify them to save some code space.  The main differences are
@@ -1347,12 +1381,12 @@ watch_cmd:
       beq         watch_disable
       cpy         #9
       bcs         watch_bad_addr
-      
+
       ldx         #3                    ; copy hex value to watch address
-*     lda         hex_value,x
+.anon_23     lda         hex_value,x
       sta         watch_addr,x
       dex
-      bpl         -
+      bpl .anon_23
       lda         mon_trace
       ora         #trace_watch_en       ; enable watch mode
       sta         mon_trace
@@ -1361,10 +1395,10 @@ watch_bad_addr:
       jsr         bad_addr
 watch_disable:
       lda         mon_trace
-      and         #[$ff - trace_watch_en] ; disable watch mode
+      and         #($ff - trace_watch_en) ; disable watch mode
       sta         mon_trace
       jmp         next_command
-      
+
 ; ----------------------------------------
 ; Watch Matched "Command"
 ;
@@ -1377,7 +1411,7 @@ break_or_watch_match:
       lda         mon_trace_step
       sta         mon_trace_step
       ; Print a ! to indicate that a watch or breakpoint has been hit
-      lda	  #'!
+      lda	  #'!'
       jsr	  output_char
       ; Then dump the current register status
       jmp         show_registers_cmd
@@ -1392,12 +1426,12 @@ break_cmd:
       beq         break_disable
       cpy         #5
       bcs         break_bad_addr
-      
+
       ldx         #1                    ; copy hex value to watch address
-*     lda         hex_value,x
+.anon_24     lda         hex_value,x
       sta         break_addr,x
       dex
-      bpl         -
+      bpl .anon_24
       lda         mon_trace
       ora         #trace_break_en       ; enable break mode
       sta         mon_trace
@@ -1406,13 +1440,13 @@ break_bad_addr:
       jsr         bad_addr
 break_disable:
       lda         mon_trace
-      and         #[$ff - trace_break_en] ; disable break mode
+      and         #($ff - trace_break_en) ; disable break mode
       sta         mon_trace
       jmp         next_command
 
 disassemble_done:
       jmp         next_command
-      
+
 ; ----------------------------------------
 ; Disassemble Command
 ;
@@ -1435,9 +1469,9 @@ disassemble_mem_cmd:
 disassemble_loop:
       ; See if we are done
       lda         top_addr
-      bne	  +
+      bne .anon_25
       jmp         next_command
-*     dec	  top_addr
+.anon_25     dec	  top_addr
 
       ; Also check UART.  If we get a char, then stop disassembly so we can get out if needed.
       bit         uart_status
@@ -1455,24 +1489,24 @@ disassemble_one_instruction:
 
       ; Print address of instruction
       ldx         #3
-*     lda         mem_addr,x
+.anon_26     lda         mem_addr,x
       jsr         print_hex_byte
       dex
-      bpl         -
-      
+      bpl .anon_26
+
       jsr         print_space
-      
+
       ; Fetch instruction opcode byte
       lda         #0
       sta         mem_read
-_wait_opcode:
+@wait_opcode:
       bit         mem_status
       bvs         disassemble_read_error
-      bpl         _wait_opcode
+      bpl         @wait_opcode
       lda         mem_read
       sta         opcode_mem
       stx         mem_inc             ; Dummy write to increment read address
-      
+
       tax                             ; move to X for metadata lookup
       lda         opdata,x
       pha
@@ -1489,14 +1523,14 @@ _wait_opcode:
       lsr
       lsr
       sta         opcode_pre
-      
+
       lda         opnameidx,x         ; get name index
       tax
       lda         opnames_lo,x
       sta         opcode_name+0
       lda         opnames_hi,x
       sta         opcode_name+1
-      
+
       ; Continue fetching opcode bytes as needed
       ldx         #1
 get_opcode_bytes_loop:
@@ -1504,10 +1538,10 @@ get_opcode_bytes_loop:
       beq         show_opcode_bytes
       lda         #0
       sta         mem_read
-_wait_byte:
+@wait_byte:
       bit         mem_status
       bvs         disassemble_read_error
-      bpl         _wait_byte
+      bpl         @wait_byte
       lda         mem_read
       sta         opcode_mem,x        ; save opcode byte
       stx         mem_inc             ; Dummy write to increment read address
@@ -1523,10 +1557,10 @@ copy_base_addr:
       lda         mem_addr+1
       sta         rel_base+1
       rts
-      
+
 disassemble_read_error:
       jmp         dump_mem_read_error
-      
+
 show_opcode_bytes:
       ldx         #0
 show_opcode_bytes_loop:
@@ -1535,7 +1569,7 @@ show_opcode_bytes_loop:
       inx
       cpx         opcode_bytes
       bne         show_opcode_bytes_loop
-      
+
 pad_opcode_bytes:
       cpx         #3
       beq         disassemble_instruction
@@ -1543,7 +1577,7 @@ pad_opcode_bytes:
       jsr         print_two_spaces
       inx
       bra         pad_opcode_bytes
-      
+
 disassemble_instruction:
       jsr         print_two_spaces
 
@@ -1553,11 +1587,11 @@ unpack_loop:
       lda         opcode_name+0
       and         #31
       clc
-      adc         #'A
+      adc         #'A'
       sta         opcode_chars,y
       ldx         #5
 shift_name:
-      ror         opcode_name+1         
+      ror         opcode_name+1
       ror         opcode_name+0
       dex
       bne         shift_name
@@ -1565,19 +1599,19 @@ shift_name:
       iny
       cpy         #3
       bne         unpack_loop
-      
+
       ; Terminate string (probably not required)
       lda         #0
       sta         opcode_chars,y
-      `printstr   opcode_chars
-      
+      +printstr opcode_chars
+
       ; get original high bit from opcode_name (which has now been shifted to the bottommost bit)
       ; If this is set then it means this is an instruction that needs a 0-7 appended to the name.
       ; i.e. BBRi, BBSi, TRBi, TSBi
       lda         opcode_name+0
       and         #1
       beq         not_bit
-      
+
       lda         opcode_mem            ; grab original opcode
       lsr
       lsr
@@ -1585,16 +1619,16 @@ shift_name:
       lsr
       and         #7
       clc
-      adc         #'0
+      adc         #'0'
       jsr         output_char
       jsr         was_bit
-      
+
       ; need to display 0-7
 not_bit:
       jsr         print_space
 was_bit:
       jsr         print_two_spaces
-      
+
       lda         opcode_bytes
       cmp         #2
       bcc         all_done              ; < 2 bytes, all done
@@ -1602,7 +1636,7 @@ was_bit:
       and         #$f
       cmp         #$f                   ; is it BBR/BBS?
       bne         not_bb                ; nope, not BB
-      
+
       ; BBR/BBS require special handling because they have two arguments, so we handle displaying them
       ; manually.
       lda         opcode_mem+1
@@ -1612,15 +1646,15 @@ was_bit:
       jsr         copy_base_addr
       lda         opcode_mem+2
       bra         calc_branch_offset8
-      
-not_bb:      
+
+not_bb:
       ldx         opcode_pre
       beq         show_argument         ; 0 means no prefix (and not relative)
       dex                               ; subtract one for table lookup
       lda         prefix_chars,x        ; grab char...
       beq         relative_addr         ; if it's zero it's a relative address
       jsr         output_char
-      
+
 show_argument:
       ldx         opcode_bytes
       dex                               ; subtract one for opcode...
@@ -1663,8 +1697,8 @@ sum_branch_offset:
       jsr         print_dollar_hex_byte
       lda         eff_addr+0
       jsr         print_hex_byte
-      
-      ; handle post 
+
+      ; handle post
 show_post:
       lda         opcode_post
       beq         all_done
@@ -1674,39 +1708,39 @@ show_post:
       lda         post_str_ptrs+0,y
       ldx         post_str_ptrs+1,y
       jsr         printstr
-      
+
       ; go do next instruction
 all_done:
       jsr         print_crlf
 
       rts
-      
+
       ; Bring in generated disassembly data
-      .include "monitor_dis.a65"
+      !source "src/monitor/monitor_dis.asm"
 
 ; ----------------------------------------
 ; Output utilities
 ; ----------------------------------------
-.scope
+; (scope removed)
 printstr:
       sta         string_ptr
       stx         string_ptr+1
       phy
       ldy         #$00
-_lp:  lda         (string_ptr), y
-      beq         _done
+@lp:  lda         (string_ptr), y
+      beq         @done
       jsr         output_char
       iny
-      bne         _lp
-_done:  
+      bne         @lp
+@done:
       ply
       rts
-.scend
+; (scend removed)
 
 print_crlf:
-      `printstr   crlf_str
+      +printstr crlf_str
       rts
-      
+
 print_two_spaces:
       lda         #$20
       jsr         output_char
@@ -1721,14 +1755,14 @@ print_dollar_hex_byte:
       jsr         output_char
       pla
       bra         print_hex_byte
-      
+
 print_space_hex_byte:
       pha
       lda         #$20
       jsr         output_char
       pla
       ; fall through...
-      
+
 ; This little bit of code inspired by Woz's Apple I monitor.
 print_hex_byte:
       pha
@@ -1741,14 +1775,14 @@ print_hex_byte:
 
 print_hex_nibble:
       and         #$0f
-      ora         #'0
-      cmp         #'9+1
+      ora         #'0'
+      cmp         #'9'+1
       bcc         output_char
       adc         #6
       ;
       ; Intentional fallthrough
       ;
-      
+
       ; Preserves all registers, always returns with N flag set, which may prove useful
       ; for doing shorter branches.
 output_char:
@@ -1766,44 +1800,44 @@ output_char_done:
 
       ; Start Data section at a known page address so that certain things will be guaranteed
       ; not to straddle different pages
-      .checkpc    $fe00
-      .advance    $fe00, $00
+      !if * > $fe00 { !error "checkpc failed" }
+      !fill ($fe00) - *, $00
 flag0_chars:
-      .byte       "NVEBDIZC"
+      !text "NVEBDIZC"
 flag1_chars:
-      .byte       "MRGP"
+      !text "MRGP"
 flag2_chars:
-      .byte       "reca8lhc"
+      !text "reca8lhc"
 flag_bits:
-      .byte       $80,$40,$20,$10,$08,$04,$02,$01
+      !byte $80,$40,$20,$10,$08,$04,$02,$01
 
-      .checkpc    $ff00
+      !if * > $ff00 { !error "checkpc failed" }
 
 cmd_jmp_cmds:
 	; @ = dump memory from CPU perspective (was D)
 	; D = disassemble instructions (was $)
-      .byte       "!@M?HRTZWBG+I#EFSLDJ"
+      !text "!@M?HRTZWBG+I#EFSLDJ"
 cmd_jmp_table:
-      .word       reset_cmd   ; !
-      .word 	  dump_cpu_memory_cmd   ; @ (show memory from CPU context)
-      .word 	  dump_memory_cmd 	; M
-      .word 	  print_banner		; ? = help
-      .word	  print_banner		; H = help
-      .word	  show_registers_cmd	; R = show registers
-      .word       trace_cmd		; T = set CPU trace/run mode
-      .word	  history_cmd		; Z = CPU history
-      .word	  watch_cmd		; W = Set/clear memory write watch point
-      .word	  break_cmd		; B = Set/clear CPU execution break point
-      .word	  set_pc_cmd		; G = Set CPU program counter
-      .word	  set_bitrate_cmd	; + = Set UART bitrate divisor
-      .word	  irq_cmd		; I = Enable/disable CPU interrupts
-      .word	  hyper_trap_cmd	; # = Enable/disable CPU hypervisor traps
-      .word       flag_break_cmd	; E = Set/clear CPU flags watch point
-      .word	  fill_mem_cmd		; F = Fill memory with a value
-      .word	  set_mem_cmd		; S = Set memory contents
-      .word 	  load_mem_cmd		; L = Load data into memory
-      .word	  disassemble_mem_cmd	; D = Disassemble memory
-      .word 	  debug_cmd		; J = Various debug functions for the monitor itself
+      !word reset_cmd; !
+      !word dump_cpu_memory_cmd; @ (show memory from CPU context)
+      !word dump_memory_cmd; M
+      !word print_banner; ? = help
+      !word print_banner; H = help
+      !word show_registers_cmd; R = show registers
+      !word trace_cmd; T = set CPU trace/run mode
+      !word history_cmd; Z = CPU history
+      !word watch_cmd; W = Set/clear memory write watch point
+      !word break_cmd; B = Set/clear CPU execution break point
+      !word set_pc_cmd; G = Set CPU program counter
+      !word set_bitrate_cmd; + = Set UART bitrate divisor
+      !word irq_cmd; I = Enable/disable CPU interrupts
+      !word hyper_trap_cmd; # = Enable/disable CPU hypervisor traps
+      !word flag_break_cmd; E = Set/clear CPU flags watch point
+      !word fill_mem_cmd; F = Fill memory with a value
+      !word set_mem_cmd; S = Set memory contents
+      !word load_mem_cmd; L = Load data into memory
+      !word disassemble_mem_cmd; D = Disassemble memory
+      !word debug_cmd; J = Various debug functions for the monitor itself
 
 ;securemode_entry_msg:
 ;	.byte   "All storage and communications devices have been disconnected.",13,10
@@ -1816,22 +1850,22 @@ cmd_jmp_table:
 ;	.byte 13,10,0
 
 banner_msg:
-      .byte       "MEGA65 Serial Monitor",13,10
-      .byte       "build "
-      .include    "version.a65"
+      !text "MEGA65 Serial Monitor",13,10
+      !text "build "
+      !source    "src/monitor/version.asm"
 crlf_str:
-      .byte       13,10,0
+      !byte 13,10,0
 
 prompt_str:
-      .byte       13,10,".",0
+      !text 13,10,".",0
 backspace_msg:
-      .byte       8," ",8,0
+      !text 8," ",8,0
 state_msg:
-      .byte       13,10,"uS Address  Rd",13,10,0
-      
+      !text 13,10,"uS Address  Rd",13,10,0
+
 history_msg:
-      .byte       13,10,"PC   A  X  Y  Z  B  SP   MAPH MAPL LAST-OP In     "
-      .byte       "P  P-FLAGS   RGP uS IO ws h RECA8LHC",13,10,0
+      !text 13,10,"PC   A  X  Y  Z  B  SP   MAPH MAPL LAST-OP In     "
+      !text "P  P-FLAGS   RGP uS IO ws h RECA8LHC",13,10,0
 
 history_fmt:
       ; $00 - $1f : Offset into memory to print hex value from
@@ -1844,39 +1878,37 @@ history_fmt:
       ; $25 - Hypervisor
       ; $26 - ROM enables
       ; $27 - print five spaces
-      ; High bit set implies printing a space first.       
-      .byte       $06,$05,$81,$82,$83,$84,$8a,$8c,$0b,$90,$11,$8d,$0e,$80+$21,$15,$27
-      .byte       $80+$00,$80+$23,$80+$24,$88,$80+$22,$89,$80+$25,$00+$26,$20
+      ; High bit set implies printing a space first.
+      !byte $06,$05,$81,$82,$83,$84,$8a,$8c,$0b,$90,$11,$8d,$0e,$80+$21,$15,$27
+      !byte $80+$00,$80+$23,$80+$24,$88,$80+$22,$89,$80+$25,$00+$26,$20
 
 bad_bitrate_msg:
-      .byte       13,10,"Bad bit rate divisor",13,10,0
+      !text 13,10,"Bad bit rate divisor",13,10,0
 set_pc_err_msg:
-      .byte       13,10,"Set PC timeout",13,10,0
+      !text 13,10,"Set PC timeout",13,10,0
 read_timeout_msg:
-      .byte       13,10,"Read timeout",13,10,0
+      !text 13,10,"Read timeout",13,10,0
 write_timeout_msg:
-      .byte       13,10,"Write timeout",13,10,0
+      !text 13,10,"Write timeout",13,10,0
 bad_addr_msg:
-      .byte       13,10,"Address parse error",13,10,0
+      !text 13,10,"Address parse error",13,10,0
 bad_index_msg:
-      .byte       13,10,"Bad index (must be 0-1023)",13,10,0
+      !text 13,10,"Bad index (must be 0-1023)",13,10,0
 bad_mask_msg:
-      .byte       13,10,"Bad flag mask",13,10,0
+      !text 13,10,"Bad flag mask",13,10,0
 bad_fill_msg:
-      .byte       13,10,"Bad fill value",13,10,0
-      
+      !text 13,10,"Bad fill value",13,10,0
+
 monitor_nmi:
       rti
-  
+
 monitor_irq:
       rti
 
 ; NMI/Reset/IRQ vectors
-			.checkpc   $fffa
-			.advance  $fffa, $00
+			!if * > $fffa { !error "checkpc failed" }
+			!fill ($fffa) - *, $00
 
-      .word monitor_nmi
-      .word monitor_reset
-      .word monitor_irq
-
-			.outfile "bin/monitor.m65"
+      !word monitor_nmi
+      !word monitor_reset
+      !word monitor_irq

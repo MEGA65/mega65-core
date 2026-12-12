@@ -1,16 +1,12 @@
-	.outfile "bitmap800x480.prg"
+	 * = $0801
 
-	 .word $0801
-	 .org $0801
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:	 !word 0
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
-    
-	 .checkpc 2079
-	 .advance 2079
-
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 	 sei
 
 	 lda #$47
@@ -63,7 +59,7 @@ _next:	 .word 0
 	 ; Set to 100 characters per row
 	 LDA   #100
 	 STA   $D058
-	 
+
 	 ; Disable/Enable 16-colour sprite mode for each sprite?
 	 LDA	  #$00
 	 STA	  $D06B
@@ -138,9 +134,8 @@ cc1:
 charloop:
 	 LDA #$FF
 	 LDX #7
-c1:	 NOP
-	 STA ($FB),Z
-	 LSR	 
+c1:	 STA [$FB],Z
+	 LSR
 	 INZ
 	 DEX
 	 BPL c1
@@ -153,4 +148,4 @@ c1:	 NOP
 
 loop:	 JMP	loop
 
-	 .scend
+	 ; (scend removed)

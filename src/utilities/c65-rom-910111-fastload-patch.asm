@@ -1,4 +1,4 @@
-	.outfile "utilities/c65-rom-910111-fastload-patch.prg"
+	!to "utilities/c65-rom-910111-fastload-patch.prg", plain
 
 	; Patch C65 910111 ROM to load faster from the internal drive.
 	; The concept is somple: When attempting to read a character from the drive,
@@ -13,11 +13,11 @@
 	; of files as well, not just the LOAD routine (which as described below, we can
 	; optimise much further).
 	
-	.alias doscache_firstbyte $DFD0
-	.alias doscache_cachedbytes $DFD1
-	.alias doscache_usedbytes $DFD2
-	.alias doscache_buffer $DFD3
-	.alias doscache_maxbytes $DFF1-doscache_buffer
+	doscache_firstbyte = $DFD0
+	doscache_cachedbytes = $DFD1
+	doscache_usedbytes = $DFD2
+	doscache_buffer = $DFD3
+	doscache_maxbytes = $DFF1-doscache_buffer
 
 	; The C64-mode C65 ROM calls $F72C at $F805 to bank in 1581 DOS. This is the
 	; point we need to use to check our cache, and fill it up if required.
@@ -36,14 +36,14 @@
 
 	; C65 1581 DOS internal addresses we care about
 	; XXX - Likely to differ on different C65 ROM versions
-	.alias dos_logical_channel_index $04
-	.alias dos_ready_flags $11
-	.alias dos_buffer0_pages $51
-	.alias dos_buffer1_pages $5D
-	.alias dos_channel_ready $B1
-	.alias dos_channel_table $BD
-	.alias dos_drive_number $FB
-	.alias secondary_address $0158
+	dos_logical_channel_index = $04
+	dos_ready_flags = $11
+	dos_buffer0_pages = $51
+	dos_buffer1_pages = $5D
+	dos_channel_ready = $B1
+	dos_channel_table = $BD
+	dos_drive_number = $FB
+	secondary_address = $0158
 
 
 	; Candidate memory areas in the C65's C64-mode KERNAL:
@@ -60,7 +60,7 @@
 	; $FB97-$FC53 (previously cassette routines, previously freed by C65 ROM)
 	; $FC61-$FC92 (previously cassette routines, previously freed by C65 ROM)
 
-	.org $fb97
+	* = $fb97
 
 ; Trap UNTALK routine
 ; XXX - Currently not implemented.
@@ -253,4 +253,4 @@ doscache_exit:
 
 	rts
 
-	.checkpc $FC53
+	!if * > $FC53 { !error "checkpc failed" }

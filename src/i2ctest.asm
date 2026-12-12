@@ -1,19 +1,15 @@
-	.outfile "bitmap800x480.prg"
-
-	 .word $0801
-	 .org $0801
+	 * = $0801
 
 	; $20 to swap pins, $00 to not swap
-	.alias swapp $00
+	swapp = $00
 
-	 .scope
-	 .word _next, 10                       ; Next line and current line number
-	 .byte $97, "2,0:", $9e, " 2014", $AA, "65",0      ; POKE 2,0 : SYS 2014+65
-_next:	 .word 0
-    
-	 .checkpc 2079
-	 .advance 2079
+	 ; (scope removed)
+	 !word @next, 10; Next line and current line number
+	 !text $97, "2,0:", $9e, " 2014", $AA, "65",0; POKE 2,0 : SYS 2014+65
+@next:	 !word 0
 
+	 !if * > 2079 { !error "checkpc failed" }
+	 !fill (2079) - *
 	 sei
 
 	 lda #$47
@@ -35,9 +31,9 @@ _next:	 .word 0
 	jsr i2c_busscan
 
 ;	jsr test_touchscreen
-	
+
 ;	jsr test_touch2
-	
+
 	rts
 
 i2c_busscan:
@@ -65,14 +61,14 @@ nextaddress:
 	 sta $d6d2
 	cmp #$fe
 	 beq consider_next_bus
-	
+
 	; Display progress so far
 ;	lda #0
 ;	ldx $d6d2
 ;	jsr $bdcd
 ;	lda #$2c
 ;	jsr $ffd2
-	
+
 	 ; reset I2C bus
 	 lda #$08
 	 ora #swapp
@@ -82,15 +78,15 @@ nextaddress:
 	 sta $d6d1
 
 	ldx #$ff
-l6:     
+l6:
 	 lda $d6d1
 	 and #$c7
 	 cmp #$01
-	 beq +
+	 beq .anon_0
 	dex
 	 bne l6
 	jmp nextaddress
-*
+.anon_0
 	inc $0424
 
 	 ; wait for busy to assert
@@ -99,18 +95,18 @@ l6:
 	 sta $d6d1
 
 	ldx #$ff
-l1:     
+l1:
 	 lda $d6d1
 	 and #$40
-	 bne +
+	 bne .anon_1
 	 dex
 	 bne l1
-	 jmp nextaddress	
-*
+	 jmp nextaddress
+.anon_1
 	inc $0420
 
 	 ; make sure error flag clears
-l2:     
+l2:
          lda $d6d1
 	 tax
 	 and #$80
@@ -118,7 +114,7 @@ l2:
 	inc $0421
 
 	 ; wait for busy to clear
-l7:     
+l7:
 	 lda $d6d1
 	 and #$40
 	 bne l7
@@ -130,7 +126,7 @@ l7:
 	inc $0423
 
 resume:
-l3:     
+l3:
 	 cmp $d6d2
 ;	 bne l3
 	 cmp #$00
@@ -144,11 +140,11 @@ consider_next_bus:
 	; so far, we have only bus 0 and bus 1
 	inc $d6d0
 	lda $d6d0
-	cmp #2   ; only check bus 0, now that touch screen bus is wrapped     
-	beq +
+	cmp #2   ; only check bus 0, now that touch screen bus is wrapped
+	beq .anon_2
 	jmp nextbus
 
-*
+.anon_2
 	lda #<donemsg
 	ldy #>donemsg
 	jsr $ab1e
@@ -185,15 +181,15 @@ gotit:
 
 	jmp resume
 
-intromsg:   .byte "SCANNING I2C BUSSES..",13,0
-donemsg:    .byte "DONE.",13,0
+intromsg:   !text "SCANNING I2C BUSSES..",13,0
+donemsg:    !text "DONE.",13,0
 
-msg1:	.byte "  FOUND BUS ",0
-msg2:	.byte ", ADDRESS ",0
-msg3:   .byte ".",13,0
+msg1:	!text "  FOUND BUS ",0
+msg2:	!text ", ADDRESS ",0
+msg3:   !text ".",13,0
 
 touchmsg:
-	.byte "TOUCH SCREEN TO TEST.",13,0
+	!text "TOUCH SCREEN TO TEST.",13,0
 
 test_touch2:
 	ldx #$00
@@ -210,7 +206,7 @@ tt2:	txa
 test_touchscreen:
 
 	lda #<touchmsg
-	ldy #>touchmsg	
+	ldy #>touchmsg
 	jsr $ab1e
 
 	; full brightness
@@ -414,7 +410,7 @@ n2:
 	lsr
 	ldx $d6ba
 	jsr $bdcd
-	
+
 	lda #$20
 	jsr $ffd2
 	lda #$20
@@ -483,7 +479,7 @@ sprite0:
 	lda #$01
 	tsb $d015
 no0:
-	; set super MSB	
+	; set super MSB
 	lda #$01
 	trb $d05f
 	lda $d6b9+2,y
@@ -492,7 +488,7 @@ no0:
 	tsb $d05f
 	; set normal sprite X MSB
 	lda #$01
-	trb $d010	
+	trb $d010
 	lda $d6b9+2,y
 	and #$01
 	tsb $d010
@@ -508,7 +504,7 @@ sprite2:
 	tsb $d015
 no2:
 
-	; set super MSB	
+	; set super MSB
 	lda #$02
 	trb $d05f
 	lda $d6b9+2,y
@@ -516,13 +512,13 @@ no2:
 	tsb $d05f
 	; set normal sprite X MSB
 	lda #$02
-	trb $d010	
+	trb $d010
 	lda $d6b9+2,y
 	and #$01
 	asl
 	tsb $d010
 
-	rts	
+	rts
 
 i2c_read_registers:
 	; To read a register, we have to start by writing the address
@@ -548,13 +544,13 @@ i2c_read_registers:
 	sta $d6d1
 
 	; Wait for busy to set
-rr1:	
+rr1:
 	lda $d6d1
 	and #$40
 	beq rr1
 
 	; Wait for busy to clear
-rr2:    
+rr2:
 	lda $d6d1
 	and #$40
 	bne rr2
@@ -566,7 +562,7 @@ rloop:
 	sta $d6d1
 
 	; Wait for busy to set
-rr1c:	
+rr1c:
 	lda $d6d1
 	and #$40
 	beq rr1c
@@ -575,12 +571,12 @@ rr1c:
 	; (as the continuation may cause BUSY to clear temporarily,
 	; make sure it stays clear.  With a continuation, the busy
 	; flag only clears for one 50MHz clock tick).
-rr3:   
+rr3:
 	lda $d6d1
 	bmi rerror
 	cmp #5
 	bne rr3
-rr3b:  
+rr3b:
 	lda $d6d1
 	bmi rerror
 	cmp #5
@@ -596,9 +592,9 @@ rerror:
 	rts
 
 regs:
-	.byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	!byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 
 scanbusmsg:
-	.byte "SCANNING I2C BUS #",0
+	!text "SCANNING I2C BUS #",0
 
-	.scend
+	; (scend removed)
