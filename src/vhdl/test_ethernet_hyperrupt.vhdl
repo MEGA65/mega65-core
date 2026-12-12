@@ -16,6 +16,12 @@ entity test_ethernet_hyperrupt is
 end entity;
 
 architecture test of test_ethernet_hyperrupt is
+  -- Lost hyperrupts are repeated after 1 ms at either speed.
+  function dibits_per_ms return positive is
+  begin
+    if ten_megabit then return 5000; else return 50000; end if;
+  end function;
+  constant retry_dibits : positive := dibits_per_ms;
   signal clock : std_logic := '0';
   signal clock50 : std_logic := '0';
   signal clock200 : std_logic := '0';
@@ -51,7 +57,8 @@ begin
   clock200 <= not clock200 after 2.5 ns when not done else '0';
 
   dut: entity work.ethernet
-    generic map(num_buffers => 4)
+    generic map(num_buffers => 4, hyperrupt_rx_stale_timeout_counter_bits => 16, -- stale after 2^15 cycles, under 1 ms
+                hyperrupt_retry_dibits => retry_dibits)
     port map (
       clock => clock, clock50mhz => clock50, clock200 => clock200,
       reset => reset, irq => open, ethernet_cs => ethernet_cs,
@@ -359,6 +366,42 @@ begin
       expect_byte(16#de810#, id);
     end loop;
 
+    report "TEST: a stale full ring drops its oldest frame for a trigger";
+    controller_reset;
+    count := hyperrupts;
+    send_frame(0, 121);
+    send_frame(0, 122);
+    send_frame(0, 123);
+    wait for 1 ms; -- nobody pops: the ring goes stale
+    send_frame(1, 124);
+    assert hyperrupts = count+1 report "Trigger lost in stale full ring" severity failure;
+    expect_pending('1');
+    expect_byte(16#de810#, 124);
+    expect_byte(16#de870#, 16#a9#);
+    write_reg(16#d36e4#, 2);
+    expect_pending('0');
+
+    report "TEST: a lost hyperrupt is signalled again until ACK";
+    controller_reset;
+    count := hyperrupts;
+    send_frame(1, 130); -- nobody reacts: the event got lost
+    assert hyperrupts = count+1 report "Missing hyperrupt" severity failure;
+    wait until hyperrupts = count+2 for 1500 us;
+    assert hyperrupts = count+2 report "Lost hyperrupt not signalled again" severity failure;
+    wait until hyperrupts = count+3 for 1500 us;
+    assert hyperrupts = count+3 report "Hyperrupt not repeated until ACK" severity failure;
+    expect_pending('1');
+    expect_byte(16#de810#, 130); -- the frame is still presented
+    expect_byte(16#de870#, 16#a9#);
+    write_reg(16#d36e4#, 2);
+    expect_pending('0');
+    wait for 1500 us;
+    assert hyperrupts = count+3 report "Hyperrupt repeated after ACK" severity failure;
+    send_frame(1, 131); -- and RX is running again
+    assert hyperrupts = count+4 report "Trigger failed after a repeat" severity failure;
+    expect_byte(16#de810#, 131);
+    write_reg(16#d36e4#, 2);
+    expect_pending('0');
     report "TEST: reset releases a held frame and next trigger works";
     controller_reset;
     send_frame(1, 110);
@@ -378,7 +421,7 @@ begin
 
   process
   begin
-    wait for 20 ms;
+    wait for 40 ms;
     assert done report "Ethernet hyperrupt test timed out" severity failure;
     wait;
   end process;

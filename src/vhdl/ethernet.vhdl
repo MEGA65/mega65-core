@@ -42,7 +42,15 @@ use work.debugtools.all;
 
 entity ethernet is
   generic (
-    num_buffers : in integer := 4
+    num_buffers : in integer := 4;
+    -- Width in bits of rx_stale_counter, which counts CPU cycles since the
+    -- CPU last popped an RX frame. The ring counts as stale once the top bit
+    -- is set, i.e. after 2^(width-1) CPU cycles: the default 25 gives 2^24
+    -- cycles, about 0.4 s at 40.5 MHz.
+    hyperrupt_rx_stale_timeout_counter_bits : in integer := 25;
+    -- A hyperrupt that has not been ACKed after this many dibit times (about
+    -- 84 ms at 100 Mbit) is signalled again, see HyperruptWaitAck.
+    hyperrupt_retry_dibits : in positive := 4194304
     );
   port (
     clock : in std_logic;
@@ -401,6 +409,8 @@ architecture behavioural of ethernet is
 
   signal ack_rx_frame_toggle : std_logic := '0';
   signal last_ack_rx_frame_toggle : std_logic := '0';
+  -- CPU clock cycles since the CPU last popped an RX frame (saturating)
+  signal rx_stale_counter : unsigned(hyperrupt_rx_stale_timeout_counter_bits-1 downto 0) := (others => '0');
 
   -- The special $8000 key event is published only after the whole frame is
   -- committed and its buffer is forced into the CPU's RX window. RX then stays
@@ -409,6 +419,7 @@ architecture behavioural of ethernet is
   signal rx_hyperrupt_candidate : std_logic := '0';
   signal rx_hyperrupt_buffer : integer range 0 to num_buffers-1 := 0;
   signal rx_hyperrupt_request : std_logic := '0';
+  signal hyperrupt_retry_countdown : integer range 0 to hyperrupt_retry_dibits := 0;
   signal hyperrupt_request_meta : std_logic := '0';
   signal hyperrupt_request_sync : std_logic := '0';
   signal hyperrupt_request_seen : std_logic := '0';
@@ -1357,12 +1368,24 @@ begin  -- behavioural
               eth_keycode <= x"8000";
               eth_keycode_toggle <= not eth_keycode_toggle_internal;
               eth_keycode_toggle_internal <= not eth_keycode_toggle_internal;
+              hyperrupt_retry_countdown <= hyperrupt_retry_dibits;
               eth_state <= HyperruptWaitAck;
             end if;
           when HyperruptWaitAck =>
             if hyperrupt_ack_sync /= hyperrupt_ack_seen then
               hyperrupt_ack_seen <= hyperrupt_ack_sync;
               eth_state <= HyperruptWaitIdle;
+            elsif hyperrupt_retry_countdown /= 0 then
+              hyperrupt_retry_countdown <= hyperrupt_retry_countdown - 1;
+            else
+              -- The key event may have been lost, and RX would stay suspended
+              -- until reset: signal it again. The frame is still presented. A
+              -- trap that is merely late (CPU in the hypervisor) is pending
+              -- already, and the repeat merges with it.
+              hyperrupt_retry_countdown <= hyperrupt_retry_dibits;
+              eth_keycode <= x"8000";
+              eth_keycode_toggle <= not eth_keycode_toggle_internal;
+              eth_keycode_toggle_internal <= not eth_keycode_toggle_internal;
             end if;
           when HyperruptWaitIdle =>
             -- Ignore traffic received during the hold, including a frame that
@@ -1600,6 +1623,20 @@ begin  -- behavioural
 
         end if;
 
+      end if;
+
+      -- A ring the CPU stopped popping holds only stale frames. While the
+      -- magic frames are monitored, drop the oldest one when the ring is full,
+      -- so new frames, the trigger frame in particular, are still received.
+      -- Programs that service the ring (ETHLOAD executes ethlets from the
+      -- buffer the CPU sees) pop well within the timeout and are unaffected.
+      if last_ack_rx_frame_toggle /= ack_rx_frame_toggle then
+        rx_stale_counter <= (others => '0');
+      elsif rx_stale_counter(rx_stale_counter'high) = '0' then
+        rx_stale_counter <= rx_stale_counter + 1;
+      elsif eth_load_enable = '1' and rxbuff_id_ethside = rxbuff_id_cpuside
+        and hyperrupt_pending = '0' and hyperrupt_request_sync = hyperrupt_request_seen then
+        rxbuff_id_cpuside <= rxbuff_id_cpuside_plus1;
       end if;
 
       
@@ -1872,6 +1909,7 @@ begin  -- behavioural
                 rxbuff_id_ethside <= 1;
                 rxbuff_id_cpuside <= 0;
                 eth_rx_blocked <= '0';
+                rx_stale_counter <= (others => '0');
               end if;
               
             when x"1" =>
