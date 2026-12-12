@@ -158,3 +158,6 @@ build/ghdl-local/
 build/ghdl-bundled/
 build/ghdl-rom/
 
+# Generated VHDL
+src/vhdl/shadowram-attic.vhdl
+src/vhdl/shadowram-no-attic.vhdl

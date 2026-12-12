@@ -129,8 +129,8 @@ MEGA65LIBCINC= -I$(MEGA65LIBCDIR)/include
 # if you want your PRG to appear on "MEGA65.D81", then put your PRG in "./d81-files"
 # ie: COMMANDO.PRG
 #
-# if you want your .a65 source code compiled and then embedded within "MEGA65.D81", then put
-# your source.a65 in the 'utilities' directory, and ensure it is listed below.
+# if you want your .asm source code compiled and then embedded within "MEGA65.D81", then put
+# your source.asm in the 'utilities' directory, and ensure it is listed below.
 #
 # NOTE: that all files listed below will be embedded within the "MEGA65.D81".
 #
@@ -205,14 +205,11 @@ flasher_files: $(FLASHER_FILES)
 # generate various version files
 GEN_VERSION= \
 	$(VHDLSRCDIR)/version.vhdl \
-	src/monitor/version.a65 \
 	src/monitor/version.asm \
-	src/version.a65 \
 	src/version.asm \
 	src/version.txt \
 	$(BINDIR)/matrix_banner.txt \
 	$(UTILDIR)/version.s \
-	$(UTILDIR)/version.a65 \
 	$(UTILDIR)/version.asm \
 	$(UTILDIR)/version.h
 
@@ -285,7 +282,7 @@ roms:		$(SDCARD_DIR)/CHARROM.M65 \
 # c-programs
 tools:	$(TOOLS)
 
-# assembly files (a65 -> prg)
+# assembly files (asm -> prg)
 utilities:	$(UTILITIES)
 
 SIDVHDL=		$(VHDLSRCDIR)/sid_coeffs.vhdl \
@@ -929,12 +926,12 @@ $(SDCARD_DIR)/MEGA65.D81:	$(UTILITIES) $(CBMCONVERT)
 
 
 # ============================ done moved, print-warn, clean-target
-# Acme converts the *.a65 file (assembly text) to *.prg (assembly bytes)
+# Acme converts the *.asm file (assembly text) to *.prg (assembly bytes)
 %.prg:	%.asm $(ACME_DEPEND)
 	$(call mbuild_header,$@)
 	$(ACME) --cpu m65 -l $*.list -r $*.rpt -o $*.prg -f cbm $<
 
-%.bin:	%.a65 $(ACME_DEPEND)
+%.bin:	%.asm $(ACME_DEPEND)
 	$(call mbuild_header,$@)
 	$(ACME) --cpu m65 -l $*.list -r $*.rpt -o $*.prg -f plain $<
 
@@ -1183,7 +1180,7 @@ $(UTILDIR)/cpusim.prg:	$(ACME_DEPEND) $(UTILDIR)/cpusim.asm
 	$(ACME) --cpu m65 --setpc 0x8100 -l cpusim.sym -r cpusim.rep $(UTILDIR)/cpusim.asm
 
 
-$(SRCDIR)/monitor/monitor_dis.a65: $(SRCDIR)/monitor/gen_dis
+$(SRCDIR)/monitor/monitor_dis.asm: $(SRCDIR)/monitor/gen_dis
 	$(SRCDIR)/monitor/gen_dis >$(SRCDIR)/monitor/monitor_dis.asm
 
 $(BINDIR)/monitor.m65:	$(ACME_DEPEND) $(SRCDIR)/monitor/monitor.asm $(SRCDIR)/monitor/monitor_dis.asm $(SRCDIR)/monitor/version.asm
@@ -1470,7 +1467,7 @@ clean:
 	rm -rf $(SDCARD_DIR)
 	rm -f $(VHDLSRCDIR)/hyppo.vhdl $(VHDLSRCDIR)/colourram.vhdl $(VHDLSRCDIR)/charrom.vhdl $(VHDLSRCDIR)/uart_monitor.vhdl
 	rm -f $(VHDLSRCDIR)/shadowram-*.vhdl $(VHDLSRCDIR)/termmem.vhdl $(VHDLSRCDIR)/oskmem.vhdl
-	rm -f $(BINDIR)/monitor.m65 src/monitor/monitor.list src/monitor/monitor.map $(SRCDIR)/monitor/gen_dis $(SRCDIR)/monitor/monitor_dis.a65
+	rm -f $(BINDIR)/monitor.m65 src/monitor/monitor.list src/monitor/monitor.map $(SRCDIR)/monitor/gen_dis $(SRCDIR)/monitor/monitor_dis.asm
 	rm -f $(VERILOGSRCDIR)/monitor_mem.v
 	rm -f monitor_drive monitor_load read_mem ghdl-frame-gen chargen_debug dis4510 em4510 4510tables
 	rm -f c65-rom-911001.txt c65-911001-rom-annotations.txt c65-dos-context.bin c65-911001-dos-context.bin

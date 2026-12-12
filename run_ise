@@ -111,7 +111,7 @@ echo ${branch2} >> $outfile0
 UCF_TARGET_FPGA="./src/vhdl/${TARGETNAME}.ucf"
 
 echo " "
-cat ./src/version.a65
+cat ./src/version.asm
 pwd
 echo " "
 
@@ -133,8 +133,8 @@ then
     echo "==> $datetime Starting: ngdbuild, see ${TARGET}.bld"
     echo ngdbuild ${ISE_COMMON_OPTS} ${ISE_NGDBUILD_OPTS} -uc ${UCF_TARGET_FPGA} ./isework/${TARGETNAME}.ngc ./isework/${TARGETNAME}.ngd
     ngdbuild ${ISE_COMMON_OPTS} ${ISE_NGDBUILD_OPTS} -uc ${UCF_TARGET_FPGA} ./isework/${TARGETNAME}.ngc ./isework/${TARGETNAME}.ngd > $outfile2
-    exit $?   
-	
+    exit $?
+
 fi
 
 if [ $TASK == map ]; then
@@ -153,7 +153,7 @@ if [ $TASK == par ]; then
     #
     echo "==> $datetime Starting: par, see ${TARGET}.par"
     rm  ./isework/${TARGETNAME}_map.ncd
-    ln -s ${TARGETNAME}.mapncd  ./isework/${TARGETNAME}_map.ncd 
+    ln -s ${TARGETNAME}.mapncd  ./isework/${TARGETNAME}_map.ncd
     par ${ISE_COMMON_OPTS} ${ISE_PAR_OPTS} ./isework/${TARGETNAME}_map.ncd ./isework/${TARGETNAME}.ncd ./isework/${TARGETNAME}.pcf > $outfile4
     exit $?
 fi
