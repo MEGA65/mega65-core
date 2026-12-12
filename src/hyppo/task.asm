@@ -180,11 +180,53 @@ task_set_as_system_task:
 ;;         ========================
 
 ethernet_remote_trap:
-        ;; By sending a magic ethernet key press frame while the 2nd dip switch is set
-        ;; will cause this trap to occur, if the key code is 1111111111111 (which
-        ;; corresponds to no real key.
-        ;; In response to this, we setup C64 mode, load ETHLOAD.M65 and then exit to it,
-        ;; effectively passing control to the contents of the following ethernet frames.
+        ;; The $8000 magic keycode arrives only after the complete frame is
+        ;; committed and forced into the RX window. RX stays suspended until
+        ;; ACK. Check before altering the saved user registers or task state.
+        ;; Other sources of this trap (e.g. serial key injection) have no frame.
+        lda ethernet_control
+        and #ethernet_hyperrupt_pending
+        beq ethernet_remote_legacy
+
+        ;; Map $FFDE000-$FFDFFFF at $6000-$7FFF: RX is at $6800.
+        ;; HYPPO's upper-half mapping is protected by hardware.
+        lda #$ff
+        ldx #$0f
+        ldy #$00
+        ldz #$00
+        map
+        lda #$80
+        ldx #$8d
+        map
+        eom
+
+        ;; Length/status high byte has flags in bits 3-7. Do not mistake the
+        ;; frame's FCS (or stale bytes beyond the frame) for executable data.
+        lda ethernet_rx_window+1
+        and #$07
+        bne ethernet_remote_check_opcode
+        lda ethernet_rx_window
+        cmp #ethernet_execute_min_length
+        bcc ethernet_remote_legacy_ack
+ethernet_remote_check_opcode:
+        lda ethernet_rx_window+ethernet_execute_offset
+        cmp #ethernet_execute_opcode
+        bne ethernet_remote_legacy_ack
+
+        jsr ethernet_rx_window+ethernet_execute_offset
+        lda #ethernet_ack_hyperrupt
+        sta ethernet_command
+        ;; Hardware restores the unmodified interrupted CPU context.
+ethernet_remote_resume:
+        sta hypervisor_enterexit_trigger
+
+ethernet_remote_legacy_ack:
+        ;; Restore a normal HYPPO map before DOS loads ETHLOAD.M65.
+        jsr resetmemmap
+        lda #ethernet_ack_hyperrupt
+        sta ethernet_command
+ethernet_remote_legacy:
+        ;; Legacy path replaces user state with C64 mode and ETHLOAD.M65.
         jsr dos_clear_filedescriptors
         jsr task_get_next_taskid
         sta currenttask_id

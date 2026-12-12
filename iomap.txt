@@ -20,6 +20,7 @@ C65 $003C000-$003CFFF - 4KB C65 KERNAL/INTERFACE ROM
 C65 $003E000-$003FFFF - 8KB C65 KERNAL ROM
 GS $00 ETHCOMMAND:STOPTX Immediately stop transmitting the current ethernet frame.  Will cause a partially sent frame to be received, most likely resulting in the loss of that frame.  
 GS $01 ETHCOMMAND:STARTTX Transmit packet
+GS $02 ETHCOMMAND:ACKHYP Release forced hyperrupt frame and resume RX; ring pointers unchanged
 GS $4000000 - $7FFFFFF Slow Device memory (64MB)
 GS $4000000 - $7FFFFFF SUMMARY:SLOWDEV Slow Device memory (64MB)
 GS $7010000.4-0 - Read /EXROM & /GAME signal probe count (MEGA65 R1 PCB only)
@@ -968,6 +969,7 @@ GS $D6E0.1 ETH:TXRST Write 0 to hold ethernet controller transmit sub-system und
 GS $D6E0.2 ETH:DRXD Read ethernet RX bits currently on the wire
 GS $D6E0.3 ETH:DRXDV Read ethernet RX data valid (debug)
 GS $D6E0.4 ETH:RCENABLED (read only) Ethernet remote control enable status
+GS $D6E0.5 ETH:HYPENDING Hyperrupt frame forced into RX window; RX suspended until ACK
 GS $D6E0.6 ETH:RXBLKD Indicate if ethernet RX is blocked until RX buffers freed
 GS $D6E0.7 ETH:TXIDLE Ethernet transmit side is idle, i.e., a packet can be sent.
 GS $D6E1.0 RESERVED

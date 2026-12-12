@@ -139,6 +139,9 @@ release-build/*.7z
 # py tests
 tests/vunit_out
 
+# Ethernet handshake simulation work library
+build/ethernet-hyperrupt/
+
 # hyppotest outputs
 FAIL.*
 PASS.*

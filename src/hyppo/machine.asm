@@ -13,6 +13,21 @@
 !addr buckykey_status = $d611
 !addr mouse_detect_ctrl = $d61b
 
+        ;; Ethernet hyperrupt handshake. RX reads include a two-byte prefix;
+        ;; buffer offset 112 is wire-frame offset 110. An instant-execution
+        ;; payload starts with LDA immediate and returns to HYPPO with RTS,
+        ;; preserving HYPPO's stack, base page and mapping. It must not issue
+        ;; nested hypervisor traps, which would replace the saved user context.
+!addr ethernet_control = $d6e0
+!addr ethernet_command = $d6e4
+!addr ethernet_rx_window = $6800
+ethernet_hyperrupt_pending = $20
+ethernet_ack_hyperrupt = $02
+ethernet_execute_offset = 112
+ethernet_execute_opcode = $a9
+        ;; At least LDA #imm / RTS, excluding the prefix, including Ethernet FCS.
+ethernet_execute_min_length = ethernet_execute_offset - 2 + 3 + 4
+
         ;; Hypervisor regisger block $d640-$d67f
 !addr hypervisor_a = $d640
 !addr hypervisor_x = $d641
