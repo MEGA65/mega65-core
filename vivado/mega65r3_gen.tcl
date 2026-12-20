@@ -993,9 +993,10 @@ set obj [get_runs synth_1]
 set_property set_report_strategy_name 1 $obj
 set_property report_strategy {Vivado Synthesis Default Reports} $obj
 set_property set_report_strategy_name 0 $obj
-# It could be advantageous for debugging to disable flatten_hierarchy.
-# However, at the present moment, this causes a weird build failure.
-set_property STEPS.SYNTH_DESIGN.ARGS.FLATTEN_HIERARCHY none $obj
+# Do not set FLATTEN_HIERARCHY to none: the output enables of the native SD bus
+# are inverted in sdcard_native and again at the top level.  Without flattening
+# the inverters stay, the enable registers cannot go into the IOBs (Place 30-73),
+# and the lines switch on up to 6 ns late (#890).
 
 # Create 'synth_1_synth_report_utilization_0' report (if not found)
 if { [ string equal [get_report_configs -of_objects [get_runs synth_1] synth_1_synth_report_utilization_0] "" ] } {
