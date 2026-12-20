@@ -23,7 +23,7 @@ for trying all of it on a board.
 | `src/vhdl/sdcard_native_model.vhdl` | Behavioural SD card for simulation (native, SPI, CRC error injection) | Done |
 | `src/vhdl/tb_sdcard_native.vhdl`, `tb_sdcardio_native.vhdl` | Testbenches | Pass |
 
-### 1.0 Plumbing (mega65r6)
+### 1.0 Plumbing (mega65r6, and mega65r3: §1.3)
 
 - `iomapper` and `machine` have a generic `sd_native` (default false) and
   native SD ports with defaults, so the other targets are unchanged.  With
@@ -527,10 +527,23 @@ and tested.
   40.5 MHz.
 - `$D686` bit 1 says "native bus", not "4 bits wide": it is set here too.
 
-`mega65r3` does not set `sd_native` yet (§1.0), so an R3 build still has the
-legacy SPI controller in both slots.  Its top level first needs the
-bidirectional SD pins and DAT1/DAT2 of the internal slot, as in
-`mega65r6.vhdl` and `mega65r5.xdc`.
+`mega65r3.vhdl` sets `sd_native`, as `mega65r6.vhdl` does (§1.0), with the
+same 15 pins.  The external slot's DAT1 and DAT2 are inputs there, with
+pull-ups, so that build cannot drive them whatever the controller does; a
+later 4-bit external slot needs them `inout`, with their buffers.  The pins
+agree with the notes already in `mega65r3.xdc` and with `mega65r2.xdc`,
+`mega65r4.xdc` and `mega65r5.xdc`.  There is no R3 schematic here to check
+them against, so not known for the R3 are: what the MAX10 does on the external
+slot's lines, the board's own pull-ups, the card detect level, and which lines
+pass through the MAX10.
+
+**Timing.** `mega65r5.xdc` relaxes clock163 to clock41 to four cycles (for the
+SDRAM); `mega65r3.xdc` does not, so the controller's crossings to the CPU clock
+have 6.17 ns on an R3.  No R3 build has been made yet.
+
+The `mega65r3_container` project shares `mega65r3.xdc` but has no native SD
+pins: it stays on the legacy controller and warns about the DAT1/DAT2 ports,
+as r5 does.
 
 Simulated by `io-width-r3`, `io-width-r6` and `io-r3-spi1`
 (`src/tools/run_sdcard_tests.py`); not yet tried on an R3.

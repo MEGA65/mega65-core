@@ -10,7 +10,7 @@
 -- are still in SPI mode, flow control by stopping the clock between blocks),
 -- but none of its code.
 --
--- Used on the mega65r6 target (iomapper generic sd_native) in place of
+-- Used on the mega65r3 and mega65r6 targets (iomapper generic sd_native) in place of
 -- sdcard.vhdl (SdCardCtrl); see MEGA65/mega65-core#890.  sdcardio_native.vhdl
 -- (generated from sdcardio by src/tools/make_sdcardio_native.py) is the upper
 -- controller that uses it.
