@@ -84,6 +84,12 @@ VARIANTS = [
     ("io-replay", "tb_sdcardio_native", ["G_REPLAY_TEST=true"], "800ms"),
     ("io-spi23", "tb_sdcardio_native", ["G_SPI23_TEST=true"], "400ms"),
     ("io-stream", "tb_sdcardio_native", ["G_STREAM_TEST=true"], "800ms"),
+    # each slot's bus width: the external one is 1-bit on mega65r3 (R3, R3A)
+    ("io-width-r3", "tb_sdcardio_native", ["G_WIDTH_TEST=true", "G_CARD1_PRESENT=true",
+                                           "G_TARGET=mega65r3"], "800ms"),
+    ("io-width-r6", "tb_sdcardio_native", ["G_WIDTH_TEST=true", "G_CARD1_PRESENT=true"], "800ms"),
+    ("io-r3-spi1", "tb_sdcardio_native", ["G_DUAL_TEST=true", "G_CARD1_PRESENT=true",
+                                          "G_CARD1_SPI=true", "G_TARGET=mega65r3"], "800ms"),
     ("io-f011", "tb_sdcardio_native", ["G_F011_TEST=true"], "800ms"),
 ]
 

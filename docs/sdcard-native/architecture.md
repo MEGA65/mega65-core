@@ -498,6 +498,43 @@ A [read-only benchmark](benchmark.md) builds as
 `src/utilities/sd_read_bench.prg`. It compares legacy `$02` reads with native
 cache, metadata and multi-sector commands, with and without a RAM copy.
 
+### 1.3 Bus width, and the external slot of an R3 / R3A
+
+A slot's native bus is 4 bits wide, except the **external (micro-SD) slot on
+an R3 or R3A, which is 1 bit wide**: there the MAX10 FPGA gets in the way of
+the 4-bit bus.  That holds until a MAX10 update that solves it has been made
+and tested.
+
+- **How the board is known.** By the build's `target`.  R3 and R3A are one
+  target, `mega65r3`, with one bitstream for both, and nothing in the core
+  tells them apart.  No other MEGA65 revision uses that target (`qm200t` does,
+  a QMTECH board's top level).
+- **Where it is decided.** `one_bit_slots` in `sdcardio_native`, and nowhere
+  else.  It drives the `one_bit` port of `sdcard_native_dual` (one bit per
+  slot), which each slot's engine takes at every init.  A later "4-bit is
+  safe" answer from the MAX10 goes there.
+- **Software cannot override it.** No command selects the bus width.  `$20`
+  and `$21` set only the clock, `$24` only the speed, and `$23` goes to SPI.
+- **What 1-bit means.** ACMD6 asks the card for 1 bit.  Data, its CRC16 and
+  the start and end bits are on DAT0 alone, for sectors, the CMD6 switch
+  status, SCR and SD Status.  DAT1 to DAT3 are not looked at, and DAT1 and
+  DAT2 are never driven.
+- **DAT3** is driven high until CMD0 is out, as on every slot: a card that
+  sees it low then goes into SPI mode.  It is then released.  An SPI init
+  (`$23`, or the fallback) still drives it, as the card's chip select, as the
+  legacy controller does.
+- **Speed.** A quarter of the 4-bit rate at the same clock: at most 5 MB/s at
+  40.5 MHz.
+- `$D686` bit 1 says "native bus", not "4 bits wide": it is set here too.
+
+`mega65r3` does not set `sd_native` yet (§1.0), so an R3 build still has the
+legacy SPI controller in both slots.  Its top level first needs the
+bidirectional SD pins and DAT1/DAT2 of the internal slot, as in
+`mega65r6.vhdl` and `mega65r5.xdc`.
+
+Simulated by `io-width-r3`, `io-width-r6` and `io-r3-spi1`
+(`src/tools/run_sdcard_tests.py`); not yet tried on an R3.
+
 ## 2. Sector cache
 
 ### 2.0 As built (steps 1 and 2)

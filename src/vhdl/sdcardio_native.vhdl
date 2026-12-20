@@ -87,7 +87,8 @@
 --   * $70-$7F: the hardware FAT32 engine (sd_fat32; see
 --     docs/sdcard-native/fat32-engine.md).  $D687 is its status after one of
 --     its commands.
---   * $D686 (read): bit 0 card ready, 1 native 4-bit bus, 2 high speed,
+--   * $D686 (read): bit 0 card ready, 1 native bus (4-bit; 1-bit in the
+--     external slot of an R3/R3A, see one_bit_slots), 2 high speed,
 --     3 SDHC/SDXC, 4 transfer open and waiting, 5 multi-sector read open,
 --     6 multi-sector write open, 7 low-level error
 --     $D687 (read): low-level error code
@@ -408,6 +409,17 @@ architecture behavioural of sdcardio_native is
   signal sdio_fsm_error : std_logic := '0';
 
   signal sector_buffer_mapped : std_logic := '0';
+
+  -- The slots whose native bus must stay 1 bit wide (bit 0 internal, 1
+  -- external).  On R3 and R3A (both are target mega65r3) the MAX10 FPGA gets
+  -- in the way of the external slot's 4-bit bus (#890).  No $D680 command
+  -- overrides this.  Once a MAX10 update fixes it, this is where its answer
+  -- ("4-bit is safe") goes, synchronised to clock162.
+  function one_bit_slots(t : mega65_target_t) return std_logic_vector is
+  begin
+    if t = mega65r3 then return "10"; else return "00"; end if;
+  end function;
+  constant sd_one_bit : std_logic_vector(1 downto 0) := one_bit_slots(target);
 
   -- the native SD controller
   type nat_kind_t is (K_SINGLE, K_FIRST, K_NEXT, K_LAST, K_PROBE, K_ACCEPT, K_NORMAL, K_STOP,
@@ -1268,7 +1280,8 @@ begin  -- behavioural
       sd_cmd_i    => sd_cmd_i,
       sd_dat_o    => sd_dat_o,
       sd_dat_oe   => sd_dat_oe,
-      sd_dat_i    => sd_dat_i
+      sd_dat_i    => sd_dat_i,
+      one_bit     => sd_one_bit
       );
 
   nat_quiet <= '1' when nat_quiet_cnt = 0 and nat_cmd_valid = '0' else '0';

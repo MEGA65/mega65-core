@@ -44,7 +44,9 @@ entity tb_sdcardio_native is
     G_REPLAY_TEST : boolean := false;
     G_STREAM_TEST : boolean := false;
     G_F011_TEST : boolean := false;
-    G_F011_ROUNDS : natural := 60
+    G_F011_ROUNDS : natural := 60;
+    G_WIDTH_TEST : boolean := false;   -- each slot's bus width (see architecture.md 1.3)
+    G_TARGET : mega65_target_t := mega65r6
     );
 end entity;
 
@@ -113,6 +115,11 @@ architecture tb of tb_sdcardio_native is
   signal card1_dat, host1_dat : std_logic_vector(3 downto 0);
   type t_times is array (0 to 1) of time;
   signal first_clock : t_times := (others => 0 ns);
+  type t_wide is array (0 to 1) of boolean;
+  signal card_wide : t_wide := (others => false);      -- the card took ACMD6 to 4 bits
+  -- the external slot's DAT1-DAT3 outputs, since the start / since mark_dat
+  signal ext_dat12_driven, ext_dat3_low, ext_dat3_driven : boolean := false;
+  signal mark_dat : boolean := false;
 
   signal fails : natural := 0;
   signal hyp : std_logic := '1';             -- the CPU in hypervisor mode
@@ -125,9 +132,9 @@ begin
   dut : entity work.sdcardio_native
     -- Scale protocol millisecond counters by 100 for simulation; retain
     -- the real CPU/SD clocks, line timing and all command/data framing.
-    generic map (target => mega65r6, cpu_frequency => 40500000,
+    generic map (target => G_TARGET, cpu_frequency => 40500000,
                  sd_xilinx_io => false, sd_cache_lines => G_CACHE_LINES, sd_ms_cycles => 1620,
-                 sd_auto_init => not (G_DUAL_TEST or G_INFO_TEST or G_BOUND_TEST))
+                 sd_auto_init => not (G_WIDTH_TEST or G_DUAL_TEST or G_INFO_TEST or G_BOUND_TEST))
     port map (
       clock => cpuclock, pixelclk => cpuclock, reset => '1',
       sdcardio_cs => sdcardio_cs, f011_cs => f011_cs,
@@ -179,7 +186,7 @@ begin
                    G_SPI_CMD8_FAILS => spi_cmd8_fails, G_SPI_WRESP_LATE => G_SPI_LATE,
                    G_SPI_BUSY_LATE => G_SPI_BUSY_LATE,
                    G_SPI_CRC_EVERY => G_SPI_CRC_EVERY)
-      port map (clk => card_clk, cmd => card_cmd, dat => card_dat);
+      port map (clk => card_clk, cmd => card_cmd, dat => card_dat, wide => card_wide(0));
   end generate;
   card1_clk <= transport sd_clk(1) after BOARD;
   card1_cmd <= 'H';
@@ -191,12 +198,22 @@ begin
   end generate;
   card1_dat <= transport host1_dat after BOARD;
   sd_cmd_i(1) <= transport to_X01(card1_cmd) after BOARD;
-  sd_dat_i(7 downto 4) <= transport to_X01(card1_dat) after BOARD;
+  sd_dat_i(4) <= transport to_X01(card1_dat(0)) after BOARD;
+  -- on an R3 something else is on these lines: whatever they read must not matter
+  sd_dat_i(7 downto 5) <= transport "000" after BOARD when G_TARGET = mega65r3
+                          else to_X01(card1_dat(3 downto 1)) after BOARD;
+  ext_dat : process (sd_dat_o, sd_dat_oe, mark_dat)
+  begin
+    if sd_dat_oe(5) = '1' or sd_dat_oe(6) = '1' then ext_dat12_driven <= true; end if;
+    if sd_dat_oe(7) = '1' and sd_dat_o(7) = '0' then ext_dat3_low <= true; end if;
+    if mark_dat'event then ext_dat3_driven <= sd_dat_oe(7) = '1';
+    elsif sd_dat_oe(7) = '1' then ext_dat3_driven <= true; end if;
+  end process;
   present1 : if G_CARD1_PRESENT generate
     card : entity work.sdcard_native_model
-      generic map (G_START_SPI => G_CARD1_SPI, G_PATTERN_SEED => 89,
+      generic map (G_CRC_ERR_BLK => 21, G_START_SPI => G_CARD1_SPI, G_PATTERN_SEED => 89,
                    G_INFO_BAD_CRC => G_INFO_BAD_CRC, G_SIZE_UNITS => size_units)
-      port map (clk => card1_clk, cmd => card1_cmd, dat => card1_dat);
+      port map (clk => card1_clk, cmd => card1_cmd, dat => card1_dat, wide => card_wide(1));
   end generate;
   clock_start : for s in 0 to 1 generate
     process(sd_clk(s))
@@ -851,6 +868,94 @@ begin
       end loop;
       assert fails = 0 report "INFO TESTS FAILED" severity failure;
       report "ALL INFO TESTS PASSED"; done <= true; wait;
+    end if;
+    if G_WIDTH_TEST then
+      -- the internal slot goes to 4 bits on every target; the external one
+      -- too, except on mega65r3 (R3 and R3A)
+      for round in 0 to 1 loop
+        if round = 0 then
+          poke(16#D3680#, 16#2B#);             -- both, high speed
+        else
+          for s in 0 to 1 loop                 -- cut off an open read, default speed
+            poke(16#D3680#, 16#C0# + s);
+            set_sector(400); poke(16#D3680#, 7); wait_ready(5 ms);
+            poke(16#D3680#, 16#24#); wait_ready(40 ms);
+          end loop;
+        end if;
+        for s in 0 to 1 loop
+          poke(16#D3680#, 16#C0# + s); wait_ready(40 ms);
+          peek(16#D3686#, v);
+          check(v(1 downto 0) = "11", "slot " & integer'image(s) & " is ready on the native bus");
+          check((v(2) = '1') = (round = 0), "  ... at high speed only when asked");
+          check(card_wide(s) = (s = 0 or G_TARGET /= mega65r3), "  ... with the right bus width");
+        end loop;
+        if round = 0 or G_TARGET = mega65r3 then      -- (4-bit writes send data on it)
+          check(not ext_dat3_low, "external DAT3 never low in native mode (it would select SPI)");
+        end if;
+        mark_dat <= not mark_dat;
+        for s in 0 to 1 loop
+          poke(16#D3680#, 16#C0# + s);
+          poke(16#D3680#, 16#27#); wait_ready(5 ms);
+          set_sector(21); poke(16#D3680#, 2); wait_ready(5 ms);
+          check_buffer(21, false, "read (first one's CRC bad, resent)", s);
+          set_sector(96); poke(16#D3680#, 7); wait_ready(5 ms);
+          check_buffer(96, false, "multi-sector read, first", s);
+          poke(16#D3680#, 8); wait_ready(5 ms);
+          check_buffer(97, false, "multi-sector read, next", s);
+          poke(16#D3680#, 9); wait_ready(5 ms);
+          check_buffer(98, false, "multi-sector read, last", s);
+          set_sector(130 + round); fill_buffer(130 + round);
+          poke(16#D3680#, 16#57#); poke(16#D3680#, 3); wait_ready(5 ms);
+          set_sector(140); fill_buffer(140);
+          poke(16#D3680#, 16#57#); poke(16#D3680#, 4); wait_ready(5 ms);
+          fill_buffer(141); poke(16#D3680#, 16#57#); poke(16#D3680#, 5); wait_ready(5 ms);
+          fill_buffer(142); poke(16#D3680#, 16#57#); poke(16#D3680#, 6); wait_ready(5 ms);
+          poke(16#D3680#, 16#27#); wait_ready(5 ms);
+          for n in 140 to 142 loop
+            set_sector(n); poke(16#D3680#, 2); wait_ready(5 ms);
+            check_buffer(n, true, "multi-sector write read back");
+          end loop;
+          set_sector(130 + round); poke(16#D3680#, 2); wait_ready(5 ms);
+          check_buffer(130 + round, true, "single write read back");
+          poke(16#D3680#, 16#2E#); wait_ready(5 ms);
+          for i in 0 to 8 loop
+            peek(16#FFE00# + i, v);
+            if i < 8 then want := unsigned(scr(63 - i*8 downto 56 - i*8)); else want := x"00"; end if;
+            check(v = want, "SCR byte " & integer'image(i));
+          end loop;
+          poke(16#D3680#, 16#2F#); wait_ready(5 ms);
+          peek(16#FFE08#, v); check(v = 4, "SD Status byte 8");
+          if round = 0 then
+            -- probe 81 MHz: D = 4 works, D = 2 does not.  Reads go on as
+            -- before after both
+            for k in 0 to 1 loop
+              poke(16#D3681#, 4); poke(16#D3682#, 4 - 2 * k);
+              poke(16#D3680#, 16#20#); wait_ready(40 ms);
+              peek(16#D309B#, v); peek(16#D309C#, v2);
+              check(v = 8 * (1 - k) and v2 = 8 * k, "probe, 8 reads: "
+                & integer'image(to_integer(v)) & " good");
+            end loop;
+            poke(16#D3680#, 16#27#); wait_ready(5 ms);
+            set_sector(60); poke(16#D3680#, 2); wait_ready(5 ms);
+            check_buffer(60, false, "read after the probes", s);
+          end if;
+        end loop;
+        if G_TARGET = mega65r3 then
+          check(not ext_dat3_driven, "R3: external DAT3 released once initialised");
+        end if;
+      end loop;
+      -- an SPI-only init needs DAT3 as its chip select, but not DAT1/DAT2
+      poke(16#D3680#, 16#C1#); poke(16#D3680#, 16#23#); wait_ready(80 ms);
+      peek(16#D3686#, v); check(v(1 downto 0) = "01", "$23: the external card in SPI mode");
+      set_sector(77); poke(16#D3680#, 2); wait_ready(5 ms);
+      check_buffer(77, false, "SPI read", 1);
+      if G_TARGET = mega65r3 then
+        check(not ext_dat12_driven, "R3: external DAT1/DAT2 never driven");
+      else
+        check(ext_dat12_driven, "external DAT1/DAT2 driven by 4-bit writes");
+      end if;
+      assert fails = 0 report "WIDTH TESTS FAILED" severity failure;
+      report "ALL WIDTH TESTS PASSED"; done <= true; wait;
     end if;
     if G_DUAL_TEST then
       -- Disable automatic power-up init in this mode so only the explicit

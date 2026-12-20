@@ -35,6 +35,10 @@ note what does not (a photo of the screen is fine).
 ## 2. Controller (`sd_read_bench`, see [benchmark.md](benchmark.md))
 
 1. `0` then `B`, `1` then `B`: both cards read, native 4-bit, high speed.
+   On an R3 or R3A (once its build has the native controller) the external
+   slot is native but 1-bit, so at most a quarter of the internal slot's
+   speed ([architecture.md](architecture.md) §1.3); `sdstress` still calls
+   it `4-bit`, as it only looks at `$D686` bit 1.
 2. `P`: both cards initialised together, each with its own result.
 3. `A`: the four card information pages.
 4. `X` on a healthy card: recovers without a reset (the CMD12/CMD13 fix,

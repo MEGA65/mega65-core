@@ -2,7 +2,7 @@
 -- sdcard_native_model: behavioural SD card for simulating sdcard_native.
 -- (Simulation only.)
 --
--- Native mode (1-bit CMD, 4-bit data) and SPI mode.  Commands: CMD0, 2, 3, 6
+-- Native mode (1-bit data from CMD0, 4-bit once ACMD6 asks for it) and SPI mode.  Commands: CMD0, 2, 3, 6
 -- (switch), 7, 8, 12, 16, 17, 18, 24, 25, 55, ACMD6, ACMD41, and in SPI mode
 -- also CMD58, CMD59.  Outputs change G_TODLY after the falling edge (default
 -- speed, SPI) or the rising edge (high speed), and are 'X' from G_TOH to
@@ -55,7 +55,8 @@ entity sdcard_native_model is
   port (
     clk : in    std_logic;
     cmd : inout std_logic;
-    dat : inout std_logic_vector(3 downto 0)
+    dat : inout std_logic_vector(3 downto 0);
+    wide : out boolean                  -- ACMD6 has asked for the 4-bit bus
     );
 end entity;
 
@@ -140,6 +141,7 @@ architecture sim of sdcard_native_model is
   -- card state shared between the processes (signals: one writer each)
   signal spi_mode  : boolean := G_START_SPI;
   signal hs_mode   : boolean := false;
+  signal bus4      : boolean := false;
   signal native_reading : boolean := false;
 
   -- requests cmd process -> data process (toggles)
@@ -171,6 +173,7 @@ architecture sim of sdcard_native_model is
 
 begin
 
+  wide   <= bus4;
   cmd    <= cmd_drv;
   dat    <= dat_drv;
   dat(0) <= spi_drv;
@@ -238,6 +241,7 @@ begin
             if G_SDHC and arg(30) = '1' then resp(38) := '1'; end if;
             rlen := 48;
           elsif app and idx = 6 then
+            bus4 <= arg(1 downto 0) = "10";
             resp(47 downto 0) := frame48(6, status, true); rlen := 48;
           elsif app and (idx = 51 or idx = 13) then
             assert sel report "info DAT command requires Transfer state" severity failure;
@@ -252,6 +256,7 @@ begin
                   spi_enter <= not spi_enter;
                 end if;
                 reset_go <= not reset_go;
+                bus4 <= false;
                 multi_active := false;
                 sel := false; was_selected := false; rca := x"0000"; acmd41 := 0;
               when 8 =>
@@ -428,7 +433,8 @@ begin
         for i in 1 to read_nac loop out_edge; end loop;
         loop
           -- one block
-          out_edge; drive("0000");
+          out_edge;
+          if bus4 then drive("0000"); else drive("ZZZ0"); end if;
           crc := (others => '0');
           for i in 0 to nbytes - 1 loop
             if rd_small then
@@ -442,12 +448,22 @@ begin
             end if;
             for h in 1 downto 0 loop
               nib := byte(4*h+3 downto 4*h);
-              for l in 0 to 3 loop
-                crc(16*l+15 downto 16*l) := crc16_bit(crc(16*l+15 downto 16*l), nib(l));
-              end loop;
-              out_edge;
-              if stop_go /= stop_ref or reset_go /= reset_ref then stopped := true; exit; end if;
-              drive(nib);
+              if bus4 then
+                for l in 0 to 3 loop
+                  crc(16*l+15 downto 16*l) := crc16_bit(crc(16*l+15 downto 16*l), nib(l));
+                end loop;
+                out_edge;
+                if stop_go /= stop_ref or reset_go /= reset_ref then stopped := true; exit; end if;
+                drive(nib);
+              else
+                for k in 3 downto 0 loop
+                  crc(15 downto 0) := crc16_bit(crc(15 downto 0), nib(k));
+                  out_edge;
+                  if stop_go /= stop_ref or reset_go /= reset_ref then stopped := true; exit; end if;
+                  drive("ZZZ" & nib(k));
+                end loop;
+                exit when stopped;
+              end if;
             end loop;
             exit when stopped;
           end loop;
@@ -460,10 +476,12 @@ begin
           for k in 15 downto 0 loop
             out_edge;
             if stop_go /= stop_ref or reset_go /= reset_ref then stopped := true; exit; end if;
-            drive(crc(48+k) & crc(32+k) & crc(16+k) & crc(k));
+            if bus4 then drive(crc(48+k) & crc(32+k) & crc(16+k) & crc(k));
+            else drive("ZZZ" & crc(k)); end if;
           end loop;
           exit when stopped;
-          out_edge; drive("1111");
+          out_edge;
+          if bus4 then drive("1111"); else drive("ZZZ1"); end if;
           if not rd_multi or multi_nac /= 0 then
             out_edge; dat_drv <= transport "ZZZZ" after G_TOH;
           end if;
@@ -498,12 +516,20 @@ begin
           crc := (others => '0');
           for i in 0 to 511 loop
             for h in 1 downto 0 loop
-              wait until rising_edge(clk);
-              nib := to_X01(dat);
+              if bus4 then
+                wait until rising_edge(clk);
+                nib := to_X01(dat);
+                for l in 0 to 3 loop
+                  crc(16*l+15 downto 16*l) := crc16_bit(crc(16*l+15 downto 16*l), nib(l));
+                end loop;
+              else
+                for k in 3 downto 0 loop
+                  wait until rising_edge(clk);
+                  nib(k) := to_X01(dat(0));
+                  crc(15 downto 0) := crc16_bit(crc(15 downto 0), nib(k));
+                end loop;
+              end if;
               byte(4*h+3 downto 4*h) := nib;
-              for l in 0 to 3 loop
-                crc(16*l+15 downto 16*l) := crc16_bit(crc(16*l+15 downto 16*l), nib(l));
-              end loop;
             end loop;
             buf(i) := byte;
           end loop;
@@ -511,11 +537,11 @@ begin
           for k in 15 downto 0 loop
             wait until rising_edge(clk);
             for l in 0 to 3 loop
-              crcrx(16*l+k) := to_X01(dat(l));
+              if bus4 or l = 0 then crcrx(16*l+k) := to_X01(dat(l)); end if;
             end loop;
           end loop;
           wait until rising_edge(clk);    -- end bit
-          ok := crcrx = crc and to_X01(dat) = "1111";
+          ok := crcrx = crc and to_X01(dat(0)) = '1' and (not bus4 or to_X01(dat) = "1111");
           if ok then
             mem(blk mod 64) := buf;
             tags(blk mod 64) := blk;

@@ -132,6 +132,12 @@
 -- mode CMD is MOSI, DAT0 is MISO and DAT3 is the chip select.  The ODDR
 -- (clock), the output registers (IOB) and the IDDRs (inputs) are inside this
 -- entity: the top level should only place the IOBUFs.
+--
+-- BUS WIDTH: one_bit = '1' keeps a slot's native bus to DAT0: ACMD6 asks the
+-- card for 1 bit, DAT1-DAT3 are not looked at, and DAT1/DAT2 are never driven.
+-- DAT3 is driven high until CMD0 is out (low there would put the card in SPI
+-- mode), then released; it is still the chip select in SPI mode.  No command
+-- overrides it.  Taken at each init.
 --------------------------------------------------------------------------------
 
 library ieee;
@@ -204,6 +210,7 @@ entity sdcard_native is
     -- The first data block (native) since the last init whose CRC or end bit
     -- was wrong, frozen there: 0 a block failed, 4..1 the end bit nibble,
     -- 15..8 its block number in the transfer, 31..16 the clock setting,
+    -- (on the 1-bit bus lines 1-3 read 0 in the nibble and in the CRCs),
     -- 47..32 start bit tag - the command's end tag, 111..48 the CRCs
     -- received (16 per DAT line, line 0 lowest), 175..112 the CRCs worked
     -- out, 191..176 the block's first two bytes.
@@ -231,7 +238,8 @@ entity sdcard_native is
     sd_dat_i    : in  std_logic_vector(7 downto 0);
     limit_enable : in std_logic := '1'; -- CPU-domain policy, default bounded
     capacity_valid : out std_logic;
-    last_sector : out unsigned(31 downto 0) -- inclusive, CPU-domain
+    last_sector : out unsigned(31 downto 0); -- inclusive, CPU-domain
+    one_bit : in std_logic := '0'  -- see BUS WIDTH; constant, or to be synchronised to clock162
     );
 end entity sdcard_native;
 
@@ -612,6 +620,7 @@ architecture rtl of sdcard_native is
 
   -- mode / card
   signal mode_native : std_logic := '0';
+  signal bus1        : std_logic := '0';     -- one_bit, as of this init
   signal spi_only    : std_logic := '0';
   signal spi_fb      : std_logic := '0';     -- native failed in this init: SPI
   -- native init failed once in this init and is being tried again: a card
@@ -726,6 +735,11 @@ architecture rtl of sdcard_native is
   signal d_discard   : std_logic := '0';     -- do not hand the data out
   signal d_idx       : unsigned(9 downto 0) := (others => '0');   -- nibble / byte
   signal d_hi        : std_logic_vector(3 downto 0) := (others => '0');
+  -- 1-bit bus: DAT0's bits, gathered four at a time into the nibble that the
+  -- 4-bit bus brings in one clock
+  signal d_sub       : unsigned(1 downto 0) := (others => '0');
+  signal d_ser       : std_logic_vector(2 downto 0) := (others => '0');
+  signal drain_n     : unsigned(1 downto 0) := (others => '0');   -- S_DRAIN rounds
   signal d_crc       : std_logic_vector(63 downto 0) := (others => '0');
   signal d_crcrx     : std_logic_vector(63 downto 0) := (others => '0');
   signal d_crcn      : natural range 0 to 15 := 0;
@@ -797,6 +811,8 @@ architecture rtl of sdcard_native is
   signal w_reqd_d    : std_logic := '0';     -- w_reqd a cycle ago
   signal t_idx       : unsigned(10 downto 0) := (others => '0');
   signal t_byte      : std_logic_vector(7 downto 0) := (others => '0');
+  signal t_sub       : unsigned(1 downto 0) := (others => '0');   -- 1-bit bus: bit of the nibble
+  signal t_ser       : std_logic_vector(2 downto 0) := (others => '0');
   signal t_crc       : std_logic_vector(63 downto 0) := (others => '0');
   signal t_end       : unsigned(15 downto 0) := (others => '0');
   signal w_stat      : std_logic_vector(3 downto 0) := (others => '0');
@@ -1447,6 +1463,11 @@ begin
       rxd_v   <= rx_v;
       rxd_cmd <= rx_cmd;
       rxd_dat <= rx_dat;
+      if bus1 = '1' then
+        -- (zeros: a start bit "on all lines" is then DAT0's, and the CRCs of
+        -- the lines not used, sent and worked out, are both 0)
+        rxd_dat(3 downto 1) <= "000";
+      end if;
       rxd_tag <= rx_tag;
       rf_cend   <= boolean_to_sl(later(rx_tag, c_end));
       rf_c80    <= boolean_to_sl(rx_tag - c_end > 80);
@@ -1669,7 +1690,7 @@ begin
       end if;
 
       --------------------------------------------------------------------------
-      -- data receiver (native, 4 bits). Sector blocks, 64-byte status or
+      -- data receiver (native, 4 bits or 1). Sector blocks, 64-byte status or
       -- 8-byte SCR. Data goes to the read FIFO as it comes; the verdict
       -- follows the block.
       --------------------------------------------------------------------------
@@ -1690,6 +1711,7 @@ begin
             d_arm       <= '0';
             d_phase     <= 0;
             d_idx       <= (others => '0');
+            d_sub       <= (others => '0');
             d_crc       <= (others => '0');
             d_crcn      <= 0;
             d_start     <= '1';
@@ -1697,7 +1719,11 @@ begin
             -- stop the clock after the end bit unless the next block may
             -- follow (this can be before the command's response is over)
             if d_small = '0' then
-              stop_at <= rxd_tag + 1041 + lag;
+              if bus1 = '1' then
+                stop_at <= rxd_tag + 4113 + lag;
+              else
+                stop_at <= rxd_tag + 1041 + lag;
+              end if;
               if rd_next_ok = '0' then
                 stop_en <= '1';
               end if;
@@ -1712,26 +1738,33 @@ begin
                 crc(16*l+15 downto 16*l) := crc16_bit(d_crc(16*l+15 downto 16*l), nib(l));
               end loop;
               d_crc <= crc;
-              if d_idx(0) = '0' then
-                d_hi <= nib;
-              else
-                b := d_hi & nib;
-                if fb_frozen = '0' and d_idx(9 downto 2) = 0 then
-                  fb_first <= fb_first(7 downto 0) & b;
-                end if;
-                if d_small = '1' then
-                  if op = OP_INFO then
-                    rpush("00", b);
-                  elsif d_idx(9 downto 1) = 16 then
-                    hs_byte <= b;
-                  end if;
-                elsif d_discard = '0' then
-                  rpush("00", b);
-                end if;
+              d_sub <= d_sub + 1;
+              d_ser <= d_ser(1 downto 0) & rxd_dat(0);
+              if bus1 = '1' then
+                nib := d_ser & rxd_dat(0);
               end if;
-              d_idx <= d_idx + 1;
-              if d_idx = last_nib then
-                d_phase <= 1;
+              if bus1 = '0' or d_sub = 3 then
+                if d_idx(0) = '0' then
+                  d_hi <= nib;
+                else
+                  b := d_hi & nib;
+                  if fb_frozen = '0' and d_idx(9 downto 2) = 0 then
+                    fb_first <= fb_first(7 downto 0) & b;
+                  end if;
+                  if d_small = '1' then
+                    if op = OP_INFO then
+                      rpush("00", b);
+                    elsif d_idx(9 downto 1) = 16 then
+                      hs_byte <= b;
+                    end if;
+                  elsif d_discard = '0' then
+                    rpush("00", b);
+                  end if;
+                end if;
+                d_idx <= d_idx + 1;
+                if d_idx = last_nib then
+                  d_phase <= 1;
+                end if;
               end if;
             when 1 =>
               for l in 0 to 3 loop
@@ -1755,7 +1788,7 @@ begin
                 fb_lat  <= d_start_tag - c_end;
                 fb_blk  <= op_done(7 downto 0);
               end if;
-              if d_crcrx = d_crc and rxd_dat = "1111" then
+              if d_crcrx = d_crc and (rxd_dat = "1111" or (bus1 = '1' and rxd_dat(0) = '1')) then
                 d_ok <= '1';
                 if d_small = '0' and d_discard = '0' then
                   rpush("10", x"00");
@@ -1930,6 +1963,7 @@ begin
             hc      <= '0';
             op      <= OP_NONE;
             cap_known <= '0'; info_init <= '0'; range_failed <= '0';
+            bus1    <= one_bit;
             cur_set <= SET_DS;
             cg_p    <= to_unsigned(G_INIT_P, 10);
             cg_low  <= to_unsigned((G_INIT_P + 1) / 2, 10);
@@ -2305,14 +2339,19 @@ begin
             st     <= S_TAIL;
           end if;
 
-        -- let the clock run for 2048 cycles (a block the card is still sending)
+        -- let the clock run for 2048 cycles (a block the card is still
+        -- sending), or four times that on the 1-bit bus
         when S_DRAIN =>
           run <= '1';
           if tick = '1' then
             cnt <= cnt + 1;
             if cnt = 2047 then
               cnt <= (others => '0');
-              st  <= drain_ret;
+              drain_n <= drain_n + 1;
+              if bus1 = '0' or drain_n = 3 then
+                drain_n <= "00";
+                st      <= drain_ret;
+              end if;
             end if;
           end if;
 
@@ -2764,7 +2803,12 @@ begin
                 istep <= 30;
               else
                 istep <= 12;
-                do_cmd(6, x"00000002", R_R1, N_INIT);   -- ACMD6: 4-bit bus
+                -- ACMD6: 4-bit bus, or 1-bit (which CMD0 left it at)
+                if bus1 = '1' then
+                  do_cmd(6, x"00000000", R_R1, N_INIT);
+                else
+                  do_cmd(6, x"00000002", R_R1, N_INIT);
+                end if;
               end if;
             when 12 =>
               if c_ok = '0' or r1_bad(r_sr) then
@@ -2834,7 +2878,7 @@ begin
                 end if;
               end if;
             when 13 =>
-              -- test read of block 0 on all four lines
+              -- test read of block 0 on all the lines in use
               ready      <= '1';
               op_verify  <= '1';
               op         <= OP_READ;
@@ -3046,8 +3090,13 @@ begin
           elsif w_ready = '1' and w_reqd_d = '1' then
             run <= '1';
             if tick = '1' and wr_gap_ok = '1' then
-              dat_oe_nx <= "1111";
+              if bus1 = '1' then
+                dat_oe_nx <= "0001";
+              else
+                dat_oe_nx <= "1111";
+              end if;
               dat_nx    <= "0000";
+              t_sub     <= (others => '0');
               w_inblock <= '1';
               t_idx     <= (others => '0');
               t_crc     <= (others => '0');
@@ -3062,7 +3111,9 @@ begin
           run <= '1';
           if tick = '1' then
             if t_idx < 1024 then
-              if t_idx(0) = '0' then
+              if bus1 = '1' and t_sub /= 0 then
+                nib := "000" & t_ser(2);
+              elsif t_idx(0) = '0' then
                 if wf_rp /= wf_wp_e and wf_head(8) = w_seq then
                   b := wf_head(7 downto 0);
                   wf_rp <= wf_rp + 1;
@@ -3075,6 +3126,17 @@ begin
               else
                 nib := t_byte(3 downto 0);
               end if;
+              if bus1 = '1' then
+                -- (the nibble's bits one a clock on DAT0, the CRCs of the
+                -- lines not used staying 0)
+                if t_sub = 0 then
+                  t_ser <= nib(2 downto 0);
+                  nib   := "000" & nib(3);
+                else
+                  t_ser <= t_ser(1 downto 0) & '0';
+                end if;
+              end if;
+              t_sub  <= t_sub + 1;
               dat_nx <= nib;
               crc := t_crc;
               for l in 0 to 3 loop
@@ -3097,7 +3159,9 @@ begin
               tmo_z       <= '0';
               st        <= N_WR_STATUS;
             end if;
-            t_idx <= t_idx + 1;
+            if bus1 = '0' or t_sub = 3 or t_idx >= 1024 then
+              t_idx <= t_idx + 1;
+            end if;
           end if;
 
         -- CRC status (0 sss 1 on DAT0), then busy
@@ -3809,7 +3873,8 @@ entity sdcard_native_dual is
     sd_dat_i : in std_logic_vector(7 downto 0);
     limit_enable : in std_logic_vector(1 downto 0) := "11";
     cards_last_sector : out unsigned(63 downto 0);
-    cards_capacity_valid : out std_logic_vector(1 downto 0)
+    cards_capacity_valid : out std_logic_vector(1 downto 0);
+    one_bit : in std_logic_vector(1 downto 0) := "00"   -- per slot, see sdcard_native
   );
 end entity;
 
@@ -3876,7 +3941,8 @@ begin
         wr_fetch => c_wfetch(s), wr_offset => c_woff(s), wr_block => c_wblock(s), wr_data => wr_data,
         sd_clk => c_clk(s), sd_cmd_o => c_cmd_o(s), sd_cmd_oe => c_cmd_oe(s), sd_cmd_i => sd_cmd_i,
         sd_dat_o => c_dat_o(s), sd_dat_oe => c_dat_oe(s), sd_dat_i => sd_dat_i,
-        limit_enable => limit_enable(s), last_sector => c_last(s), capacity_valid => c_capacity(s));
+        limit_enable => limit_enable(s), last_sector => c_last(s), capacity_valid => c_capacity(s),
+        one_bit => one_bit(s));
     cards_last_sector(s*32+31 downto s*32) <= c_last(s);
     cards_capacity_valid(s) <= c_capacity(s);
     sd_clk(s) <= c_clk(s)(s);
