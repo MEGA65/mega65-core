@@ -10,8 +10,16 @@ once, so a change in sdcardio that collides with one stops the script.
 
   python3 src/tools/make_sdcardio_native.py src/vhdl/sdcardio.vhdl src/vhdl/sdcardio_native.vhdl
 """
-import sys
+import os, sys
 src, dst = sys.argv[1], sys.argv[2]
+
+# 2026-12-20: sdcardio_native.vhdl has fixes that were made in it by hand (BUSY
+# until seen, refused commands, the $01 init, the $03 code), and this script
+# does not have them yet.  Remove this stop once its output matches that file.
+if os.path.basename(dst) == "sdcardio_native.vhdl" and os.path.exists(dst):
+    sys.exit("STOP: this would lose fixes made by hand in " + dst + ".\n"
+             "Write to another file name to compare, and bring this script up to date first (#890).")
+
 s = open(src).read()
 
 def rep(old, new, count=1):
